@@ -1,5 +1,6 @@
 # Lacold for bat
 
-Copy a `.tmTheme` file to `$(bat --config-dir)/themes/`, run
-`bat cache --build`, then start bat with `--theme=lacold-blue-dark` or
-another generated theme name.
+Copy the .tmTheme file to `$(bat --config-dir)/themes/`, run `bat cache --build`,
+then use its basename with `bat --theme`.
+
+For example, run `bat --theme=lacold-air-dark file.rb`.

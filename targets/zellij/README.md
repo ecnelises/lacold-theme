@@ -1,4 +1,5 @@
 # Lacold for Zellij
 
-Place a generated `.kdl` file in `~/.config/zellij/themes/` and set
-`theme "lacold-blue-dark"` in `config.kdl`.
+Place the .kdl file in `~/.config/zellij/themes/` and use its basename as the theme in config.kdl.
+
+For example, set `theme "lacold-air-dark"`.

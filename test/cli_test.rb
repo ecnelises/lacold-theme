@@ -9,7 +9,7 @@ class CLITest < Minitest::Test
 
     assert_equal 0, status
     assert_includes output.string, "Backgrounds: air"
-    assert_includes output.string, "Colors: blue, green, orange, pink, purple, rainbow"
+    assert_includes output.string, "Accents: none, blue, green, orange, pink, purple"
     assert_match(/^Targets: .*\bcodex\b/, output.string)
   end
 
@@ -22,8 +22,8 @@ class CLITest < Minitest::Test
       )
 
       assert_equal 0, status
-      assert File.file?(File.join(directory, "codex/themes/lacold-blue-dark.tmTheme"))
-      assert File.file?(File.join(directory, "codex/config/lacold-blue-dark.toml"))
+      assert File.file?(File.join(directory, "codex/themes/lacold-air-dark.tmTheme"))
+      assert File.file?(File.join(directory, "codex/config/lacold-air-dark.toml"))
       refute File.exist?(File.join(directory, "vscode"))
     end
   end
@@ -38,7 +38,7 @@ class CLITest < Minitest::Test
       )
 
       assert_equal 0, status
-      assert File.file?(File.join(directory, "kitty/lacold-green-dark.conf"))
+      assert File.file?(File.join(directory, "kitty/lacold-air-green-ink-dark.conf"))
       refute File.exist?(File.join(directory, "vscode"))
     end
   end

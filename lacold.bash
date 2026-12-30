@@ -25,7 +25,7 @@ _lacold_complete() {
   elif [ "$COMP_CWORD" -eq 2 ]; then
     choices='all vscode vim iterm2 terminal-app kitty bat fzf codex coteditor emacs visual-studio intellij nano dr-racket zed xcode gedit kate fish opencode tmux zellij agy btop gnome-terminal windows-terminal konsole'
   else
-    choices='blue green orange pink purple rainbow light dark auto --color --mode'
+    choices='blue green orange pink purple rainbow light dark auto pure air paper sage none ink --preset --background --accent --syntax --profile --config --color --mode'
   fi
   COMPREPLY=( $(compgen -W "$choices" -- "${COMP_WORDS[COMP_CWORD]}") )
 }

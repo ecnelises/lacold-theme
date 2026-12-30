@@ -38,9 +38,9 @@ module Lacold
             <style name="draw-spaces" foreground="#{theme.whitespace}"/>
             <style name="right-margin" foreground="#{theme.border}" background="background"/>
             <style name="def:comment" foreground="muted" italic="true"/>
-            <style name="def:keyword" foreground="#{theme.syntax_color(:keyword, theme.primary)}"/>
+            <style name="def:keyword" foreground="#{theme.syntax_color(:keyword, theme.primary)}" bold="#{theme.bold_structure?}"/>
             <style name="def:type" foreground="#{theme.syntax_color(:type, theme.accent_secondary)}"/>
-            <style name="def:function" foreground="#{theme.syntax_color(:function, theme.fg)}" bold="true"/>
+            <style name="def:function" foreground="#{theme.syntax_color(:function, theme.fg)}"/>
             <style name="def:string" foreground="#{theme.syntax_color(:string, theme.fg)}"/>
             <style name="def:number" foreground="#{theme.syntax_color(:number, theme.accent_secondary)}"/>
             <style name="def:constant" foreground="#{theme.syntax_color(:constant, theme.fg)}"/>

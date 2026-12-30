@@ -8,11 +8,8 @@ module Lacold
       def kind = "integration"
       def description = "Antigravity CLI terminal-color integration"
 
-      def render(themes)
-        files = themes.map do |theme|
-          output("agy/#{theme.id}.json", json({"colorScheme" => "terminal"}))
-        end
-        files << target_readme
+      def render(_themes)
+        [output("agy/terminal.json", json({"colorScheme" => "terminal"})), target_readme]
       end
     end
   end

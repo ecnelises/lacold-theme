@@ -32,9 +32,30 @@ module Lacold
       (light + 0.05) / (dark + 0.05)
     end
 
+    def mix(base, tint, amount)
+      channels = rgb(base).zip(rgb(tint)).map { |a, b| (a + (b - a) * amount).round }
+      format("#%02X%02X%02X", *channels)
+    end
+
+    # Move only failing colors towards the high contrast endpoint in 1% steps.
+    def readable(ink, paper, minimum = 4.5)
+      return ink if contrast(ink, paper) >= minimum
+      endpoint = luminance(paper) < 0.179 ? "#FFFFFF" : "#000000"
+      1.upto(100) do |step|
+        candidate = mix(ink, endpoint, step / 100.0)
+        return candidate if contrast(candidate, paper) >= minimum
+      end
+      raise Error, "no readable color for #{paper}"
+    end
+
     # Nearest xterm-256 entry. This maps an authored color; it never changes the
     # true-color palette used by capable terminals.
     def xterm_index(value)
+      @indices ||= {}
+      @indices[value] ||= nearest_index(value)
+    end
+
+    def nearest_index(value)
       target = rgb(value)
       candidates = xterm_candidates
       candidates.min_by do |_index, candidate|

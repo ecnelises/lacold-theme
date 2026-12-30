@@ -34,11 +34,12 @@ module Lacold
                        when "DecVal", "BaseN", "Float" then theme.syntax_color(:number, theme.accent_secondary)
                        when "Constant" then theme.syntax_color(:constant, theme.fg)
                        when "Operator" then theme.syntax_color(:operator, theme.fg)
-                       when "Warning", "Alert", "Error" then theme.strong
+                       when "Warning" then theme.orange
+                       when "Alert", "Error" then theme.red
                        else theme.fg
                        end
           style = {"text-color" => foreground, "selected-text-color" => theme.fg}
-          style["bold"] = true if %w[Keyword ControlFlow BuiltIn Alert].include?(name)
+          style["bold"] = true if %w[Keyword ControlFlow Alert].include?(name)
           style["italic"] = true if %w[Comment Documentation].include?(name)
           style["underline"] = true if name == "Error"
           style["background-color"] = theme.wash if %w[RegionMarker Alert].include?(name)
@@ -59,8 +60,8 @@ module Lacold
             "LineNumbers" => theme.line_nr, "CurrentLineNumber" => theme.line_nr_active,
             "MarkBookmark" => theme.primary, "MarkBreakpointActive" => theme.strong,
             "MarkBreakpointReached" => theme.primary, "MarkBreakpointDisabled" => theme.muted,
-            "MarkExecution" => theme.accent_secondary, "MarkWarning" => theme.accent_secondary,
-            "MarkError" => theme.strong, "ModifiedLines" => theme.accent_secondary,
+            "MarkExecution" => theme.accent_secondary, "MarkWarning" => theme.orange,
+            "MarkError" => theme.red, "ModifiedLines" => theme.accent_secondary,
             "ReplaceHighlight" => theme.selection, "SavedLines" => theme.primary,
             "SearchHighlight" => theme.wash, "TextSelection" => theme.selection,
             "Separator" => theme.border, "SpellChecking" => theme.strong,

@@ -20,7 +20,10 @@ module Lacold
           "comment" => {"color" => theme.muted, "font_style" => "italic"},
           "keyword" => {"color" => theme.syntax_color(:keyword, theme.primary)},
           "type" => {"color" => theme.syntax_color(:type, theme.accent_secondary)},
-          "function" => {"color" => theme.syntax_color(:function, theme.fg), "font_weight" => 700},
+          "function" => {"color" => theme.syntax.fetch(:function)},
+          "variable.parameter" => {"color" => theme.syntax.fetch(:parameter), "font_style" => "italic"},
+          "namespace" => {"color" => theme.fg},
+          "function.macro" => {"color" => theme.syntax.fetch(:macro)},
           "string" => {"color" => theme.syntax_color(:string, theme.fg)},
           "number" => {"color" => theme.syntax_color(:number, theme.accent_secondary)},
           "constant" => {"color" => theme.syntax_color(:constant, theme.fg)},
@@ -31,6 +34,7 @@ module Lacold
           "attribute" => {"color" => theme.syntax_color(:attribute, theme.accent_secondary)},
           "link_uri" => {"color" => theme.syntax_color(:link, theme.primary)}
         }
+        syntax["keyword"]["font_weight"] = 700 if theme.bold_structure?
         style = {
           "border" => theme.border, "border.variant" => theme.line,
           "border.focused" => theme.primary, "border.selected" => theme.primary,

@@ -49,22 +49,13 @@ module Lacold
                   end
           "        <key>#{key}</key>\n        <string>#{rgba_unit(value)}</string>"
         end.join("\n")
-        fonts = SYNTAX_KEYS.map do |key|
-          weight = key.match?(/keyword|mark/) ? "SFMono-Semibold" : "SFMono-Regular"
-          "        <key>#{key}</key>\n        <string>#{weight} - 12.0</string>"
-        end.join("\n")
         body = <<~BODY
           <dict>
             <key>DVTConsoleDebuggerInputTextColor</key><string>#{rgba_unit(theme.fg)}</string>
-            <key>DVTConsoleDebuggerInputTextFont</key><string>SFMono-Regular - 12.0</string>
             <key>DVTConsoleDebuggerOutputTextColor</key><string>#{rgba_unit(theme.fg)}</string>
-            <key>DVTConsoleDebuggerOutputTextFont</key><string>SFMono-Regular - 12.0</string>
             <key>DVTConsoleDebuggerPromptTextColor</key><string>#{rgba_unit(theme.primary)}</string>
-            <key>DVTConsoleDebuggerPromptTextFont</key><string>SFMono-Regular - 12.0</string>
             <key>DVTConsoleExectuableInputTextColor</key><string>#{rgba_unit(theme.fg)}</string>
-            <key>DVTConsoleExectuableInputTextFont</key><string>SFMono-Regular - 12.0</string>
             <key>DVTConsoleExectuableOutputTextColor</key><string>#{rgba_unit(theme.fg)}</string>
-            <key>DVTConsoleExectuableOutputTextFont</key><string>SFMono-Regular - 12.0</string>
             <key>DVTConsoleTextBackgroundColor</key><string>#{rgba_unit(theme.bg)}</string>
             <key>DVTConsoleTextSelectionColor</key><string>#{rgba_unit(theme.selection)}</string>
             <key>DVTFontAndColorVersion</key><integer>1</integer>
@@ -73,9 +64,9 @@ module Lacold
             <key>DVTScrollbarMarkerBreakpointColor</key><string>#{rgba_unit(theme.primary)}</string>
             <key>DVTScrollbarMarkerDiffColor</key><string>#{rgba_unit(theme.accent_faint)}</string>
             <key>DVTScrollbarMarkerDiffConflictColor</key><string>#{rgba_unit(theme.strong)}</string>
-            <key>DVTScrollbarMarkerErrorColor</key><string>#{rgba_unit(theme.strong)}</string>
+            <key>DVTScrollbarMarkerErrorColor</key><string>#{rgba_unit(theme.red)}</string>
             <key>DVTScrollbarMarkerRuntimeIssueColor</key><string>#{rgba_unit(theme.accent_secondary)}</string>
-            <key>DVTScrollbarMarkerWarningColor</key><string>#{rgba_unit(theme.accent_secondary)}</string>
+            <key>DVTScrollbarMarkerWarningColor</key><string>#{rgba_unit(theme.orange)}</string>
             <key>DVTSourceTextBackground</key><string>#{rgba_unit(theme.bg)}</string>
             <key>DVTSourceTextCurrentLineHighlightColor</key><string>#{rgba_unit(theme.line)}</string>
             <key>DVTSourceTextInvisiblesColor</key><string>#{rgba_unit(theme.whitespace)}</string>
@@ -83,10 +74,6 @@ module Lacold
             <key>DVTSourceTextSyntaxColors</key>
             <dict>
           #{syntax}
-            </dict>
-            <key>DVTSourceTextSyntaxFonts</key>
-            <dict>
-          #{fonts}
             </dict>
           </dict>
         BODY

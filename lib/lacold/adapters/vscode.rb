@@ -19,6 +19,8 @@ module Lacold
           output("vscode/CHANGELOG.md", File.read(source_path("CHANGELOG.md"))),
           output("vscode/LICENSE.txt", File.read(source_path("LICENSE")))
         ])
+        return files if themes.map(&:family_id).uniq.one?
+
         files << Output.new(
           "vscode/images/lacold-wordmark-logo.png",
           File.binread(source_path("assets", "lacold-wordmark-logo.png"))
@@ -28,7 +30,7 @@ module Lacold
       private
 
       def package(themes)
-        {
+        metadata = {
           "name" => "lacold-theme",
           "displayName" => "Lacold Theme",
           "description" => "Ink-first themes with restrained accents and clear semantic feedback.",
@@ -37,7 +39,7 @@ module Lacold
           "license" => "SEE LICENSE IN LICENSE.txt",
           "pricing" => "Free",
           "icon" => "images/lacold-wordmark-logo.png",
-          "galleryBanner" => {"color" => "#F4F1EB", "theme" => "light"},
+          "galleryBanner" => {"color" => "#F8F8F8", "theme" => "light"},
           "repository" => {"type" => "git", "url" => "#{REPOSITORY_URL}.git"},
           "homepage" => "#{REPOSITORY_URL}#readme",
           "bugs" => {"url" => "#{REPOSITORY_URL}/issues"},
@@ -56,6 +58,13 @@ module Lacold
             end
           }
         }
+        if themes.map(&:family_id).uniq.one?
+          metadata["name"] = "lacold-theme-#{themes.first.family_id.delete_prefix('lacold-')}"
+          metadata["displayName"] = themes.first.family_name
+          metadata.delete("icon")
+          metadata["files"].delete("images/**")
+        end
+        metadata
       end
 
       def vscode_theme(theme)
@@ -93,11 +102,11 @@ module Lacold
           "textPreformat.foreground" => theme.fg,
           "textSeparator.foreground" => theme.border,
           "button.background" => theme.primary,
-          "button.foreground" => theme.bg,
+          "button.foreground" => theme.button_text,
           "button.hoverBackground" => theme.strong,
           "button.secondaryBackground" => theme.raised,
           "button.secondaryForeground" => theme.fg,
-          "button.secondaryHoverBackground" => theme.border,
+          "button.secondaryHoverBackground" => theme.surface,
           "dropdown.background" => theme.bg,
           "dropdown.border" => theme.border,
           "dropdown.foreground" => theme.fg,
@@ -137,7 +146,7 @@ module Lacold
           "activityBar.activeBorder" => theme.primary,
           "activityBar.activeBackground" => theme.inactive_selection,
           "activityBarBadge.background" => theme.primary,
-          "activityBarBadge.foreground" => theme.bg,
+          "activityBarBadge.foreground" => theme.button_text,
           "sideBar.background" => theme.surface,
           "sideBar.foreground" => theme.secondary,
           "sideBar.border" => theme.border,
@@ -164,6 +173,7 @@ module Lacold
           "editorLineNumber.activeForeground" => theme.line_nr_active,
           "editorCursor.foreground" => theme.caret,
           "editor.selectionBackground" => theme.selection,
+          "editor.selectionForeground" => theme.selection_fg,
           "editor.inactiveSelectionBackground" => theme.inactive_selection,
           "editor.selectionHighlightBackground" => "#{theme.selection}80",
           "editor.wordHighlightBackground" => "#{theme.bracket}80",
@@ -293,8 +303,12 @@ module Lacold
       end
 
       def semantic_colors(theme)
+        structure = lambda do |role|
+          color = theme.syntax.fetch(role)
+          theme.bold_structure? ? {"foreground" => color, "bold" => true} : color
+        end
         {
-          "namespace" => theme.syntax_color(:type, theme.accent_secondary),
+          "namespace" => theme.syntax.fetch(:namespace),
           "type" => theme.syntax_color(:type, theme.accent_secondary),
           "type.defaultLibrary" => theme.syntax_color(:type, theme.accent_secondary),
           "class" => theme.syntax_color(:type, theme.accent_secondary),
@@ -302,7 +316,7 @@ module Lacold
           "interface" => theme.syntax_color(:type, theme.accent_secondary),
           "struct" => theme.syntax_color(:type, theme.accent_secondary),
           "typeParameter" => theme.syntax_color(:type, theme.accent_secondary),
-          "parameter" => theme.syntax_color(:variable, theme.fg),
+          "parameter" => {"foreground" => theme.syntax.fetch(:parameter), "italic" => true},
           "variable" => theme.syntax_color(:variable, theme.fg),
           "variable.readonly" => theme.syntax_color(:constant, theme.fg),
           "property" => theme.syntax_color(:property, theme.fg),
@@ -312,8 +326,12 @@ module Lacold
           "method" => theme.syntax_color(:function, theme.fg),
           "macro" => theme.syntax_color(:macro, theme.accent_secondary),
           "label" => theme.syntax_color(:label, theme.primary),
-          "keyword" => theme.syntax_color(:keyword, theme.primary),
-          "modifier" => theme.syntax_color(:keyword, theme.primary),
+          "function.declaration" => structure.call(:definition),
+          "method.declaration" => structure.call(:definition),
+          "function.definition" => structure.call(:definition),
+          "method.definition" => structure.call(:definition),
+          "keyword" => structure.call(:keyword),
+          "modifier" => structure.call(:keyword),
           "comment" => {"foreground" => theme.muted, "italic" => true},
           "string" => theme.syntax_color(:string, theme.fg),
           "number" => theme.syntax_color(:number, theme.fg),

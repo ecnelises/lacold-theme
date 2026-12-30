@@ -13,12 +13,12 @@ task check: :test do
   ruby "bin/lacold", "check"
 end
 
-desc "Generate all theme artifacts into dist/"
+desc "Generate curated themes into dist/"
 task :build do
   ruby "bin/lacold", "build"
 end
 
-desc "Build the GitHub Pages site into _site/"
+desc "Build the static Theme Composer into _site/"
 task :site do
   ruby "bin/lacold", "site"
 end

@@ -4,3 +4,6 @@
 /vendor/bundle/
 *.gem
 
+/tmp/
+/release/
+.DS_Store

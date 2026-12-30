@@ -34,7 +34,7 @@ class EmacsAdapterTest < Minitest::Test
   end
 
   def test_modern_font_lock_roles_have_visible_hierarchy
-    assert_includes @content, "'(font-lock-property-use-face ((t (:foreground \"#{@theme.secondary}\"))))"
+    assert_includes @content, "'(font-lock-property-use-face ((t (:foreground \"#{@theme.fg}\"))))"
     assert_includes @content, "'(font-lock-string-face ((t (:foreground \"#{@theme.fg}\"))))"
     assert_includes @content, "'(font-lock-constant-face ((t (:foreground \"#{@theme.fg}\"))))"
   end

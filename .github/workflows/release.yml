@@ -30,31 +30,25 @@ jobs:
 
       - name: Verify and generate
         run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends fish zsh vim
           bundle exec rake check
-          bin/lacold build --output dist
-          mkdir -p release
-
-      - name: Package target archives
-        run: |
-          for directory in dist/*/; do
-            target="${directory%/}"
-            target="${target##*/}"
-            tar -C dist -czf "release/lacold-${target}-${GITHUB_REF_NAME}.tar.gz" "$target"
-          done
-          tar -C dist -czf "release/lacold-all-${GITHUB_REF_NAME}.tar.gz" .
-          cp dist/manifest.json release/manifest.json
+          bundle exec rake build
+          mkdir -p tmp
 
       - name: Package VS Code extension
         working-directory: dist/vscode
-        run: npx --yes @vscode/vsce@3.9.2 package --out "../../release/lacold-vscode-${GITHUB_REF_NAME}.vsix"
+        run: npx --yes @vscode/vsce@3.9.2 package --out ../../tmp/extension.vsix
 
-      - name: Write checksums
-        working-directory: release
-        run: sha256sum * > SHA256SUMS
+      - name: Package archives and verify checksums
+        run: |
+          python3 scripts/release.py
+          (cd release && sha256sum -c SHA256SUMS)
+          sed -n '/^## /,$p' CHANGELOG.md | awk 'NR>1 && /^## / {exit} NR>1' > tmp/release-notes.md
 
       - uses: softprops/action-gh-release@v2
         with:
-          generate_release_notes: true
+          body_path: tmp/release-notes.md
           files: release/*
 
       - name: Publish to Visual Studio Marketplace

@@ -1,12 +1,12 @@
 # Lacold for Fish
 
-Copy the `.theme` files into Fish's theme directory, then choose one with
-Fish's native theme command:
+Copy the .theme file into `~/.config/fish/themes/` and select its basename with
+`fish_config theme choose`.
 
 ```fish
 mkdir -p ~/.config/fish/themes
 cp themes/*.theme ~/.config/fish/themes/
-fish_config theme choose lacold-blue
+fish_config theme choose lacold-air
 ```
 
 Add the `fish_config theme choose` command to `~/.config/fish/config.fish` to

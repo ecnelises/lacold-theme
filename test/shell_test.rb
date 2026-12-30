@@ -52,26 +52,26 @@ class ShellTest < Minitest::Test
     write("#{@home}/.codex/config.toml", original)
     run_lacold("install", "all", "--color", "orange")
     assert_equal Lacold::Adapters.ids.sort, state.fetch("items").keys.sort
-    assert_includes File.read("#{@home}/.codex/config.toml"), 'theme = "lacold-orange-dark"'
+    assert_includes File.read("#{@home}/.codex/config.toml"), 'theme = "lacold-air-orange-ink-dark"'
     assert_equal 0o600, File.stat("#{@home}/state/state.json").mode & 0o777
     run_lacold("use", "all", "pink", "light")
-    assert_includes File.read("#{@home}/.config/kitty/dark-theme.auto.conf"), "Lacold Pink Light"
+    assert_includes File.read("#{@home}/.config/kitty/dark-theme.auto.conf"), "Lacold Air Pink Ink Light"
     run_lacold("set", "all", "bg", "#112233", "--mode", "dark")
-    assert_includes File.read("#{@home}/.config/kitty/themes/lacold-pink-dark.conf"), "background #112233"
-    refute_includes File.read("#{@home}/.config/kitty/themes/lacold-pink-light.conf"), "background #112233"
+    assert_includes File.read("#{@home}/.config/kitty/themes/lacold-air-pink-ink-dark.conf"), "background #112233"
+    refute_includes File.read("#{@home}/.config/kitty/themes/lacold-air-pink-ink-light.conf"), "background #112233"
     run_lacold("reset", "all", "bg")
-    refute_includes File.read("#{@home}/.config/kitty/themes/lacold-pink-dark.conf"), "background #112233"
+    refute_includes File.read("#{@home}/.config/kitty/themes/lacold-air-pink-ink-dark.conf"), "background #112233"
     run_lacold("remove", "all")
     assert_empty state.fetch("items")
     assert_empty state.fetch("files")
     assert_equal original, File.read("#{@home}/.codex/config.toml")
-    refute File.exist?("#{@home}/.config/kitty/themes/lacold-pink-dark.conf")
+    refute File.exist?("#{@home}/.config/kitty/themes/lacold-air-pink-ink-dark.conf")
   end
 
   def test_invalid_request_and_external_edits_leave_all_files_unchanged
     run_lacold("install", "kitty")
     original_state = File.read("#{@home}/state/state.json")
-    original_theme = File.read("#{@home}/.config/kitty/themes/lacold-blue-dark.conf")
+    original_theme = File.read("#{@home}/.config/kitty/themes/lacold-air-dark.conf")
     run_lacold("set", "kitty", "bg", "$(touch bad)", success: false)
     run_lacold("set", "kitty", "nonsense", "#123456", success: false)
     run_lacold("use", "all", "missing", success: false)
@@ -80,7 +80,7 @@ class ShellTest < Minitest::Test
     assert_includes run_lacold("use", "kitty", "green", success: false), "changed outside lacold"
     assert_includes run_lacold("remove", "kitty", success: false), "preserved modified file"
     assert_equal original_state, File.read("#{@home}/state/state.json")
-    assert_equal original_theme, File.read("#{@home}/.config/kitty/themes/lacold-blue-dark.conf")
+    assert_equal original_theme, File.read("#{@home}/.config/kitty/themes/lacold-air-dark.conf")
     assert_includes File.read(path), "# user edit"
   end
 
@@ -97,13 +97,13 @@ class ShellTest < Minitest::Test
     assert File.file?(old)
     refute File.exist?("#{@home}/state/state.json")
     run_lacold("migrate")
-    renamed = old.sub("lacold-air-", "lacold-")
+    renamed = old.sub("lacold-air-blue-", "lacold-air-")
     assert File.file?(renamed)
     refute File.exist?(old)
     refute File.exist?("#{old}c")
     refute File.exist?("#{renamed}c"), "compiled bytes must never be text-rewritten"
-    assert_includes File.read(renamed), "deftheme lacold-blue-light"
-    assert_includes File.read(config), "&background = mode\n    colorscheme lacold-blue"
+    assert_includes File.read(renamed), "deftheme lacold-air-light"
+    assert_includes File.read(config), "&background = mode\n    colorscheme lacold-air"
     assert_equal "lacold-air-blue-dark", File.read(untouched)
     assert state.fetch("migrations").fetch(old).fetch("original")
     refute_includes run_lacold("migrate"), "Migrate:"
@@ -115,7 +115,7 @@ class ShellTest < Minitest::Test
   def test_migration_collision_aborts_before_writing
     directory = "#{@home}/.config/kitty/themes"
     write("#{directory}/lacold-air-blue-dark.conf", "old")
-    write("#{directory}/lacold-blue-dark.conf", "different")
+    write("#{directory}/lacold-air-dark.conf", "different")
     assert_includes run_lacold("migrate", success: false), "collision"
     assert_equal "old", File.read("#{directory}/lacold-air-blue-dark.conf")
     refute File.exist?("#{@home}/state/state.json")
@@ -162,7 +162,7 @@ class ShellTest < Minitest::Test
       assert status.success?, "#{shell}: #{errors}\n#{output}"
       assert_empty errors, "#{shell}: #{errors}"
       assert_includes output, 'RESTORED:--height=40% --bind="ctrl-x:abort"'
-      assert_includes output, "BAT: lacold-blue-dark".delete(" ")
+      assert_includes output, "BAT: lacold-air-dark".delete(" ")
       assert_includes output, "BATRESTORED:original"
       options = output.lines.find { |line| line.start_with?("OPTIONS:") }
       assert_equal 1, options.scan("--color=").size, "#{shell}: refresh must not accumulate flags"
@@ -199,24 +199,70 @@ class ShellTest < Minitest::Test
     runtime = "#{@home}/.config/vim"
     _out, errors, status = Open3.capture3("vim", "-N", "--not-a-term", "-es", "--cmd", "set runtimepath^=#{runtime.gsub(' ', '\\ ')}", "-u", startup, "-S", script)
     assert status.success?, errors
-    assert_equal ["lacold-green", "light"], File.readlines(output, chomp: true)
+    assert_equal ["lacold-air-green-ink", "light"], File.readlines(output, chomp: true)
   end
 
   def test_install_adopts_configured_color_and_mode
     path = "#{@home}/.codex/config.toml"
     write(path, "[tui]\ntheme = 'lacold-orange-light'\n")
-    assert_includes run_lacold("list"), "orange/light"
+    assert_includes run_lacold("list"), "air-orange-ink/light"
     assert_includes run_lacold("show", "codex"), "configured variant"
     run_lacold("install", "codex")
-    assert_equal "orange", state.fetch("items").fetch("codex").fetch("color")
+    assert_equal %w[air orange ink], state.fetch("items").fetch("codex").fetch("tuple")
     assert_equal "light", state.fetch("items").fetch("codex").fetch("mode")
+  end
+
+  def test_vim_gui_reload_preserves_statusline_colorscheme_hooks
+    startup = "#{@home}/.config/vim/vimrc"
+    write(startup, <<~VIM)
+      vim9script
+      set background=light
+      def g:RestoreModeHighlights()
+        highlight StatusModeNormal guifg=#FFFFFF guibg=#277FC1
+        highlight StatusModeInsert guifg=#FFFFFF guibg=#417553
+      enddef
+      autocmd ColorScheme * g:RestoreModeHighlights()
+    VIM
+    run_lacold("install", "vim", "--color", "orange", "--mode", "auto")
+    script, output = "#{@home}/events.vim", "#{@home}/event-result"
+    write(script, <<~VIM)
+      vim9script
+      var events = ['GUIEnter']
+      if exists('##OSAppearanceChanged')
+        add(events, 'OSAppearanceChanged')
+      endif
+      var results: list<string> = []
+      for appearance in ['light', 'dark']
+        &background = appearance
+        for event in events
+          execute 'doautocmd ' .. event
+          for group in ['StatusModeNormal', 'StatusModeInsert']
+            add(results, synIDattr(hlID(group), 'bg', 'gui'))
+          endfor
+          add(results, g:colors_name)
+          add(results, &background)
+        endfor
+      endfor
+      writefile(results, #{output.inspect})
+      qa!
+    VIM
+    runtime = "#{@home}/.config/vim"
+    _out, errors, status = Open3.capture3("vim", "-N", "--not-a-term", "-es", "--cmd", "set runtimepath^=#{runtime.gsub(' ', '\\ ')}", "-u", startup, "-S", script)
+    assert status.success?, errors
+    results = File.readlines(output, chomp: true)
+    results.each_slice(4) do |normal, insert, theme, mode|
+      assert_equal "#277FC1", normal
+      assert_equal "#417553", insert
+      assert_equal "lacold-air-orange-ink", theme
+      assert_includes %w[light dark], mode
+    end
   end
 
   def test_codex_table_without_final_newline_is_updated
     path = "#{@home}/.codex/config.toml"
     write(path, "[tui]")
     run_lacold("install", "codex")
-    assert_includes File.read(path), 'theme = "lacold-blue-dark"'
+    assert_includes File.read(path), 'theme = "lacold-air-dark"'
   end
 
   def test_jsonc_changes_root_property_and_preserves_comments_and_nested_settings
@@ -233,5 +279,65 @@ class ShellTest < Minitest::Test
     assert_includes updated, "// personal preference"
     inserted = Lacold::JSONSettings.set("{\"x\": [1, {\"a\": true} ] // comment\n}\n", "theme", "new")
     assert_includes inserted, '], // comment'
+  end
+
+  def test_managed_profiles_and_single_mode_overrides
+    config = "#{@home}/profiles.json"
+    write(config, JSON.generate(profiles: {compiler: {background: "sage", accent: "purple", syntax: "rainbow", mode: "auto"}}))
+    run_lacold("install", "vim", "--preset", "paper")
+    run_lacold("use", "vim", "--profile", "compiler", "--config", config)
+    run_lacold("set", "vim", "syntax_parameter", "#123456", "--mode", "dark")
+    base = "#{@home}/.vim/colors/lacold-sage-purple-rainbow"
+    assert_includes File.read("#{base}.vim"), "#123456"
+    assert_includes File.read("#{base}-dark.vim"), "#123456"
+    refute_includes File.read("#{base}-light.vim"), "#123456"
+    assert_includes run_lacold("show", "vim"), "profile compiler"
+    run_lacold("reset", "vim", "syntax_parameter", "--mode", "dark")
+    refute_includes File.read("#{base}.vim"), "#123456"
+    run_lacold("use", "vim", "--background", "sage", "--accent", "purple", "--syntax", "ink", "--mode", "auto")
+    assert_includes File.read("#{@home}/state/themes/vim/lacold.vim"), "lacold-sage-purple-ink"
+    run_lacold("install", "kitty", "--preset", "pure", "--mode", "auto")
+    run_lacold("set", "kitty", "accent_primary", "#123456")
+    assert_includes run_lacold("show", "kitty"), '"accent_primary":"#123456"'
+    %w[light dark].each { |mode| assert_includes File.read("#{@home}/.config/kitty/#{mode}-theme.auto.conf"), "cursor #123456" }
+    run_lacold("reset", "kitty", "accent_primary")
+    refute_includes File.read("#{@home}/.config/kitty/dark-theme.auto.conf"), "cursor #123456"
+    run_lacold("use", "kitty", "pink", "auto")
+    assert_equal %w[air pink ink], state["items"]["kitty"]["tuple"]
+  end
+
+  def test_v1_migration_rebuilds_once_and_keeps_real_air_names
+    path = "#{@home}/.codex/config.toml"
+    legacy = "[tui]\ntheme = \"lacold-rainbow-light\"\n"
+    write(path, legacy)
+    old = {"items" => {"codex" => {"color"=>"rainbow", "mode"=>"light", "overrides"=>{"light"=>{"syntax_keyword"=>"#123456"}}}},
+           "files" => {path => {"item"=>"codex", "original"=>["# original\n"].pack("m0"), "mode"=>0o600, "sha256"=>Digest::SHA256.hexdigest(legacy)}}}
+    write("#{@home}/state/state.json", JSON.generate(old))
+    untouched = {
+      "#{@home}/.config/kitty/themes/lacold-air-dark.conf" => "# Lacold Air Dark\n",
+      "#{@home}/.config/kitty/themes/lacold-air-pink-ink-light.conf" => "# Lacold Air Pink Ink Light\n",
+      "#{@home}/.config/kitty/themes/lacold-blue.notes" => "lacold-blue",
+      "#{@home}/.config/zed/settings.json" => '{"theme": "Lacold Air Pink Ink Light"}',
+      "#{@home}/.vimrc" => "colorscheme lacold-air-light\n"
+    }
+    untouched.each { |file, value| write(file, value) }
+    snapshot = -> { Dir.glob("#{@home}/**/*", File::FNM_DOTMATCH).map { |file| [file, File.file?(file) && File.binread(file)] } }
+    before = snapshot.call
+    assert_includes run_lacold("migrate", "--dry-run"), "Would migrate"
+    assert_equal before, snapshot.call
+    write(path, legacy+"# edit")
+    assert_includes run_lacold("migrate", success: false), "changed outside"
+    write(path, legacy)
+    run_lacold("migrate")
+    assert_equal 2, state["schema_version"]
+    assert_includes File.read(path), "lacold-air-blue-rainbow-light"
+    assert_includes File.read("#{@home}/.codex/themes/lacold-air-blue-rainbow-light.tmTheme"), "#123456"
+    assert_equal legacy, state["migrations"][path]["original"].unpack1("m0")
+    after = snapshot.call
+    run_lacold("migrate")
+    assert_equal after, snapshot.call
+    untouched.each { |file, value| assert_equal value, File.read(file) }
+    run_lacold("remove", "codex")
+    assert_equal "# original\n", File.read(path)
   end
 end

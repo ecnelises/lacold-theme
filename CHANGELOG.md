@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.3.0
+
+- Choose Pure, Air, Paper, Sage or Rainbow in Light and Dark across 27 targets.
+- [Compose a theme](https://aozy.app/lacold/composer/), compare two palettes and export a native file, package or reusable JSON profile.
+- Use italic parameters where language scopes allow them. Pure adds typographic hierarchy and grayscale diagnostics, diffs and ANSI colors.
+- Manage local installations and overrides from Fish, Bash and Zsh.
+- **Upgrade** — Blue becomes Air. The Rainbow preset now uses Paper. Use `--color rainbow` for Air with the new spectrum. Review the [migration guide](https://github.com/ecnelises/lacold-theme/blob/master/README.md#upgrading) before switching.
+
 ## 0.2.0
 
 - Rename theme variants from `Lacold Air <Color>` to `Lacold <Color>` (`lacold-<color>-<mode>`).

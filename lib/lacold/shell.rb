@@ -38,6 +38,14 @@ module Lacold
       @root = File.expand_path(ENV.fetch("LACOLD_STATE_HOME", "#{ENV.fetch('XDG_STATE_HOME', "#{@home}/.local/state")}/lacold"))
       @state_path = "#{@root}/state.json"
       @state = File.file?(@state_path) ? JSON.parse(File.read(@state_path)) : {"items" => {}, "files" => {}}
+      raise Error, "unsupported Lacold state" unless [1, 2].include?(@state.fetch("schema_version", 1))
+      @state["schema_version"] = 2
+      @state.fetch("items").each_value do |item|
+        next if item["tuple"]
+        item["tuple"] = Catalog.legacy(item.delete("color"))
+        item["source"] = "legacy --color"
+        item["pending_migration"] = true
+      end
       @plan = {}
     end
 
@@ -46,7 +54,7 @@ module Lacold
       case command
       when "help", "--help", "-h" then @out.puts help
       when "list", "status" then no_args!(args); list
-      when "variants" then no_args!(args); @out.puts "Colors: #{Lacold.colors.join(', ')}\nModes: #{MODES.join(', ')}"
+      when "variants" then no_args!(args); @out.puts Catalog.describe
       when "show" then show(args)
       when "install", "use", "set", "reset", "remove", "reload"
         mutate(command, args)
@@ -64,15 +72,18 @@ module Lacold
         lacold — source lacold.fish, lacold.bash, or lacold.zsh first
 
         lacold list                            All targets, installed files, selection
-        lacold variants                        Available colors and modes
+        lacold variants                        Presets, dimensions and modes
         lacold show [ITEM]                      Effective palette roles and hex colors
-        lacold install ITEM|all [--color blue] [--mode auto]
+        lacold install ITEM|all [OPTIONS]
+        lacold use ITEM|all OPTIONS
+        OPTIONS: [--preset NAME | --profile NAME --config FILE] [--mode light|dark|auto]
+                 [--background NAME] [--accent NAME] [--syntax NAME] or legacy --color NAME
         lacold use ITEM|all COLOR [light|dark|auto]
         lacold set ITEM|all ROLE '#RRGGBB' [--mode light|dark]
         lacold reset ITEM|all [ROLE]            Remove color overrides
         lacold reload [ITEM|all]                Regenerate managed themes
         lacold remove ITEM|all                  Restore files changed by install
-        lacold migrate [--dry-run]              Rename legacy Lacold Air files/references
+        lacold migrate [--dry-run]              Upgrade managed items and known legacy names
 
         use/set/reset/reload all affect managed items only; install all installs all
         27 targets. Import-only targets are staged with native instructions.
@@ -97,7 +108,7 @@ module Lacold
     end
 
     def profile(id)
-      @state.fetch("items")[id] || configured_profile(id) || {"color" => "blue", "mode" => "auto", "overrides" => {}}
+      @state.fetch("items")[id] || configured_profile(id) || {"tuple" => Catalog::PRESETS["air"], "mode" => "auto", "overrides" => {}, "source" => "default"}
     end
 
     def configured_profile(id)
@@ -111,18 +122,25 @@ module Lacold
         when "fish" then content[/^\s*fish_config theme choose\s+["']?([\w-]+)/, 1]
         when "vim" then content[/\bcolorscheme\s+(lacold-[\w-]+)/, 1]
         when "emacs" then content[/\(workbench-(?:lacold-)?theme\s+'(lacold-[\w-]+)/, 1]
-        when "kitty" then content[/Lacold(?: Air)? \w+ (?:Light|Dark)/]
+        when "kitty" then content[/Lacold(?: \w+){1,3} (?:Light|Dark)/] || content[/include themes\/(lacold-[\w-]+)/, 1]
         when "vscode", "zed", "opencode"
           JSONSettings.string(content, id == "vscode" ? "workbench.colorTheme" : "theme") unless content.strip.empty?
-        else content[/lacold-(?:air-)?(?:blue|green|orange|pink|purple|rainbow)(?:-(?:light|dark))?/i]
+        else content[/lacold-[a-z-]+/i]
         end
       end
-      matches = values.filter_map { |value| value.match(/\Alacold[- ](?:air[- ])?(blue|green|orange|pink|purple|rainbow)(?:[- ](light|dark))?/i) }
-      return if matches.empty?
-      # Multiple colors in a config are ambiguous; expose references in show.
-      return unless matches.map { |match| match[1].downcase }.uniq.size == 1
-      modes = matches.map { |match| match[2]&.downcase }.compact.uniq
-      {"color" => matches.first[1].downcase, "mode" => modes.size == 1 ? modes.first : "auto", "overrides" => {}}
+      matches = values.filter_map do |value|
+        match = value.downcase.tr(" ", "-").match(/\Alacold-(.+?)(?:-(light|dark))?\z/)
+        next unless match
+        name, mode = match.captures
+        tuple = Catalog::ALL.find { |t| Catalog.family(t) == name }
+        legacy = name.delete_prefix("air-")
+        tuple ||= Catalog.legacy(legacy) if Catalog::LEGACY.include?(legacy)
+        [tuple, mode] if tuple
+      end
+      return unless matches.map(&:first).uniq.size == 1
+      modes = matches.map(&:last).compact.uniq
+      {"tuple" => matches.first.first, "mode" => modes.size == 1 ? modes.first : "auto",
+       "source" => "named config", "overrides" => {}}
     rescue Error, JSON::ParserError, Errno::EACCES, Errno::EPERM
       nil
     end
@@ -152,7 +170,9 @@ module Lacold
       when "gedit" then [["gedit/", "#{@data}/gtksourceview-5/styles"]]
       when "kate" then [["kate/", "#{@data}/org.kde.syntax-highlighting/themes"]]
       when "konsole" then [["konsole/", "#{@data}/konsole"]]
-      when "vscode" then [["vscode/", "#{@home}/.vscode/extensions/aozy.lacold-theme-#{VERSION}"]]
+      when "vscode"
+        family = Catalog.family(profile(id).fetch("tuple"))
+        [["vscode/", "#{@home}/.vscode/extensions/aozy.lacold-theme-#{family}-#{VERSION}"]]
       else []
       end
     end
@@ -177,7 +197,7 @@ module Lacold
         count = installed_paths(id).size
         count = @state.fetch("files").count { |path, entry| entry["item"] == id && File.file?(path) } if managed
         configured = managed || configured_profile(id)
-        selection = configured ? "#{configured.fetch('color')}/#{configured.fetch('mode')}#{managed ? ' *' : ''}" : "unknown"
+        selection = configured ? "#{Catalog.family(configured.fetch('tuple'))}/#{configured.fetch('mode')}#{managed ? ' *' : ''}" : "unknown"
         @out.puts format("%-17s %-10s %-20s %s", id, count.zero? ? "—" : count, selection, activation_note(id))
       end
       @out.puts "* managed. Other selections come from named config files; runtime appearance may differ. lacold show ITEM lists references."
@@ -185,13 +205,17 @@ module Lacold
 
     def themes_for(id)
       p = profile(id)
-      Lacold.themes(colors: [p.fetch("color")]).map do |theme|
-        groups = %i[neutrals accent semantics spectrum syntax].to_h { |group| [group, theme.public_send(group).dup] }
-        p.fetch("overrides").fetch(theme.mode.to_s, {}).each do |role, hex|
+      tuple = p.fetch("tuple")
+      raise Error, "invalid managed theme" unless Catalog::ALL.include?(tuple)
+      Catalog::MODES.map do |mode|
+        theme = Palettes.resolve(tuple, mode)
+        changes = {}
+        p.fetch("overrides").fetch(mode.to_s, {}).each do |role, hex|
+          next if role.start_with?("spectrum_") && theme.spectrum.empty?
           group, key = role_location(theme, role)
-          groups.fetch(group)[key] = hex
+          (changes[group] ||= {})[key] = hex
         end
-        Theme.new(background: theme.background, color: theme.color, mode: theme.mode, **groups)
+        changes.empty? ? theme : Palettes.resolve(tuple, mode, overrides: changes)
       end
     end
 
@@ -200,25 +224,27 @@ module Lacold
       {"accent_" => :accent, "semantic_" => :semantics, "spectrum_" => :spectrum, "syntax_" => :syntax}.each do |prefix, group|
         next unless role.start_with?(prefix)
         key = role.delete_prefix(prefix).to_sym
-        return [group, key] if theme.public_send(group).key?(key) || (group == :syntax && SYNTAX_ROLES.include?(key))
+        return [group, key] if theme.public_send(group).key?(key)
       end
       return [:neutrals, role.to_sym] if theme.neutrals.key?(role.to_sym)
       raise Error, "unknown role: #{role}; run lacold show ITEM"
     end
 
-    SYNTAX_ROLES = %i[keyword type builtin function string regexp constant label symbol number tag attribute decorator macro preprocessor property escape variable operator punctuation link].freeze
-
     def show(args)
       id = Adapters.find(args.shift || "fish").id
       no_args!(args)
       source = @state.fetch('items').key?(id) ? 'managed palette' : configured_profile(id) ? 'configured variant; generated palette preview' : 'default preview; current selection unknown'
-      @out.puts "#{id}: #{profile(id).fetch('color')}/#{profile(id).fetch('mode')} (#{source})"
+      current = profile(id)
+      tuple = current.fetch("tuple")
+      @out.puts "#{id}: #{Catalog.family(tuple)}/#{current['mode']} (#{source}, #{current['source']})"
+      @out.puts "Preset: #{Catalog::PRESETS.key(tuple) || 'custom'}; background / accent / syntax: #{tuple.join(' / ')}"
+      @out.puts "Overrides: #{JSON.generate(current['overrides'])}"
+      @out.puts "Run lacold migrate to update generated names." if current["pending_migration"]
       @out.puts format("%-30s %-10s %s", "ROLE", "LIGHT", "DARK")
       light, dark = themes_for(id)
       light.colors.merge(dark.colors).keys.each do |key|
         @out.puts format("%-30s %-10s %s", key, light.colors[key] || "—", dark.colors[key] || "—")
       end
-      @out.puts "Syntax overrides also accept: #{SYNTAX_ROLES.map { |key| "syntax_#{key}" }.join(', ')}"
       installed_paths(id).each { |path| @out.puts "File: #{path}" }
       reference_files(id).each do |path|
         next unless File.file?(path)
@@ -236,14 +262,21 @@ module Lacold
       ids = item_ids(target, installed: command != "install")
       options = {}
       parser = OptionParser.new do |opts|
-        opts.on("--color COLOR") { |value| options["color"] = value }
-        opts.on("--mode MODE") { |value| options["mode"] = value }
+        case command
+        when "use", "install" then Request.options(opts, options)
+        when "set", "reset" then Request.options(opts, options, keys: ["mode"])
+        end
       end
       parser.parse!(args)
       case command
       when "use"
-        options["color"] = args.shift || raise(Error, "use requires COLOR")
-        options["mode"] = args.shift if args.any?
+        if args.any?
+          raise Error, "ambiguous color" if options.key?("color")
+          options["color"] = args.shift
+          raise Error, "duplicate mode" if args.any? && options.key?("mode")
+          options["mode"] = args.shift if args.any?
+        end
+        raise Error, "use requires a selection" if options.empty?
       when "set"
         role, hex = args.shift, args.shift
         raise Error, "set requires ROLE and '#RRGGBB'" unless role && hex&.match?(/\A#[0-9a-fA-F]{6}\z/)
@@ -251,7 +284,7 @@ module Lacold
       when "reset" then role = args.shift
       end
       no_args!(args)
-      raise Error, "unknown color: #{options['color']}" if options["color"] && !Lacold.colors.include?(options["color"])
+      raise Error, "reset --mode accepts light or dark" if command == "reset" && options["mode"] == "auto"
       raise Error, "unknown mode: #{options['mode']}" if options["mode"] && !MODES.include?(options["mode"])
       ids.each do |id|
         if command != "install" && !@state.fetch("items").key?(id)
@@ -271,8 +304,18 @@ module Lacold
           end
         when "reset"
           role_location(themes_for(id).first, role) if role
-          p.fetch("overrides").each_value { |values| role ? values.delete(role) : values.clear }
-        else p.merge!(options)
+          p.fetch("overrides").each do |mode, values|
+            next if options["mode"] && options["mode"] != mode
+            role ? values.delete(role) : values.clear
+          end
+        when "install", "use"
+          request = Request.new(options, default: [p.fetch("tuple")], default_mode: p.fetch("mode"))
+          raise Error, "select one family" unless request.tuples.one?
+          p["tuple"] = request.tuples.first
+          p["mode"] = request.modes.one? ? request.modes.first.to_s : "auto"
+          if (options.keys - ["mode"]).any?
+            p["source"] = options["profile"] ? "profile #{options['profile']}" : options["color"] ? "legacy --color" : "explicit options"
+          end
         end
         generate(id)
       end
@@ -285,13 +328,13 @@ module Lacold
           @err.puts "lacold: run bat cache --build after installing bat"
         end
       end
-      ids.each { |id| @out.puts "#{command}: #{id}#{command == 'remove' ? '' : " #{profile(id).fetch('color')}/#{profile(id).fetch('mode')} — #{activation_note(id)}"}" }
+      ids.each { |id| @out.puts "#{command}: #{id}#{command == 'remove' ? '' : " #{Catalog.family(profile(id).fetch('tuple'))}/#{profile(id).fetch('mode')} — #{activation_note(id)}"}" }
       @out.puts "Backups: #{@state_path}"
     end
 
     def selected(id)
       p = profile(id)
-      family = "lacold-#{p.fetch('color')}"
+      family = "lacold-#{Catalog.family(p.fetch('tuple'))}"
       p.fetch("mode") == "auto" && %w[fish vim iterm2 opencode].include?(id) ? family : "#{family}-#{resolved_mode(id)}"
     end
 
@@ -303,6 +346,13 @@ module Lacold
 
     def generate(id)
       themes = themes_for(id)
+      if profile(id).delete("pending_migration")
+        @state.fetch("files").each do |path, entry|
+          next unless entry["item"] == id && File.file?(path)
+          raise Error, "changed outside lacold: #{path}" unless Digest::SHA256.file(path).hexdigest == entry.fetch("sha256")
+          migration_backup(path)
+        end
+      end
       # Install the entire family, including both explicit modes. Switching mode
       # must not silently remove a theme another window is currently using.
       adapter = Adapters.find(id)
@@ -334,7 +384,7 @@ module Lacold
 
     def activate(id)
       name = selected(id)
-      color = profile(id).fetch("color")
+      color = Catalog.family(profile(id).fetch("tuple"))
       mode = resolved_mode(id)
       case id
       when "kitty"
@@ -376,7 +426,9 @@ module Lacold
         snippet = profile(id).fetch("mode") == "auto" ? "colorscheme #{name}" : "set background=#{mode}\ncolorscheme #{name}"
         manage("#{library}/vim/lacold.vim", snippet + "\n", id)
         loader = "source #{("#{library}/vim/lacold.vim").gsub(/([ \\|])/) { |char| "\\#{char}" }}"
-        body = "#{loader}\naugroup LacoldManaged\n  autocmd!\n  autocmd GUIEnter * #{loader}\n  if exists('##OSAppearanceChanged')\n    autocmd OSAppearanceChanged * #{loader}\n  endif\naugroup END"
+        # Reloading clears custom highlights. Allow ColorScheme hooks to run
+        # inside GUI events so statuslines and other consumers can restore them.
+        body = "#{loader}\naugroup LacoldManaged\n  autocmd!\n  autocmd GUIEnter * ++nested #{loader}\n  if exists('##OSAppearanceChanged')\n    autocmd OSAppearanceChanged * ++nested #{loader}\n  endif\naugroup END"
         block(startup, body, id, marker: read(startup).start_with?("vim9script") ? "#" : '"')
         nvim = "#{@config}/nvim/init.vim"
         block(nvim, body, id, marker: '"') if File.file?(nvim)
@@ -405,7 +457,7 @@ module Lacold
         else "#{@config}/zed/settings.json"
         end
         key = id == "vscode" ? "workbench.colorTheme" : "theme"
-        value = %w[vscode zed].include?(id) ? "Lacold #{color.capitalize} #{mode.capitalize}" : name
+        value = %w[vscode zed].include?(id) ? "Lacold #{color.split('-').map(&:capitalize).join(' ')} #{mode.capitalize}" : name
         json_setting(path, key, value, id)
       end
     end
@@ -506,64 +558,75 @@ module Lacold
       paths.uniq
     end
 
+    # v0.1 and v0.2 spellings only. An unversioned bare Rainbow could
+    # already be the Paper preset, so only managed v1 state disambiguates it.
+    LEGACY_NAMES = Catalog::LEGACY.each_with_object({}) do |color, map|
+      family = Catalog.family(Catalog.legacy(color))
+      ["air-#{color}", color].each do |old|
+        next if old == "rainbow"
+        map["lacold-#{old}"] = "lacold-#{family}"
+        map["Lacold #{old.split('-').map(&:capitalize).join(' ')}"] = "Lacold #{family.split('-').map(&:capitalize).join(' ')}"
+      end
+    end.freeze
+    LEGACY_PATTERN = /(?<![\w-])(?:#{Regexp.union(LEGACY_NAMES.keys)})(?! (?:Ink|Pure|Rainbow)\b)(?=(?:-(?:light|dark))?(?:-theme|-color-theme)?(?![\w-]))/
+    THEME_FILE = /\Alacold-(?:air-)?(?:blue|green|orange|pink|purple|rainbow)(?:-(?:light|dark))?(?:-theme|-color-theme)?\.(?:theme|vim|el|tmTheme|conf|json|kdl|xccolortheme|xml|colorscheme)\z/i
+
+    def rename_legacy(text)
+      text.gsub(LEGACY_PATTERN, LEGACY_NAMES)
+    end
+
     def migrate(args)
       dry_run = args.delete("--dry-run")
       no_args!(args)
-      rename = ->(value) { value.gsub(/lacold-air-/i, 'lacold-').gsub(/Lacold Air\b/, 'Lacold') }
+      @state.fetch("items").each do |id, item|
+        next unless item["pending_migration"]
+        @out.puts "#{dry_run ? 'Would migrate' : 'Migrate'}: managed #{id}"
+        generate(id)
+      end
       Adapters.ids.each do |id|
-        (installed_paths(id) + reference_files(id)).uniq.each do |path|
+        installed = installed_paths(id)
+        refs = reference_files(id)
+        (installed + refs).uniq.each do |path|
           next unless File.file?(path)
+          next if @state["files"].key?(path) || @plan.key?(path) || path.end_with?(".elc")
+          filename = File.basename(path)
+          renamed = rename_legacy(filename)
+          if installed.include?(path)
+            known = THEME_FILE.match?(filename) || filename.match?(/\ALacold (?:Air )?(?:Blue|Green|Orange|Pink|Purple|Rainbow) (?:Light|Dark)\.cottheme\z/)
+            next unless known && renamed != filename
+          end
           original = File.binread(path)
-          if path.end_with?(".elc")
-            next unless path.include?("lacold-air-")
-            @out.puts "#{dry_run ? 'Would remove stale bytecode' : 'Remove stale bytecode'}: #{path}"
-            unless dry_run
-              migration_backup(path)
-              @plan[path] = nil
-            end
+          content = rename_legacy(original)
+          if id == "vscode" && installed.include?(path)
+            # A renamed file would break the installed package.json. Reinstall
+            # the extension instead of altering its private files in place.
             next
           end
-          content = rename.call(original)
-          if id == "vim" && reference_files(id).include?(path)
-            # A previous install supplied adaptive family files but its Vim9
-            # loader still requested nonexistent mode-specific schemes.
-            content = content.gsub(/execute 'colorscheme lacold-(\w+)-' \.\. mode/) do
-              family = Regexp.last_match(1)
+          if id == "vim" && refs.include?(path)
+            content = content.gsub(/execute 'colorscheme lacold-(?:air-)?(blue|green|orange|pink|purple)-' \.\. mode/) do
+              family = Catalog.family(Catalog.legacy(Regexp.last_match(1)))
               "&background = mode\n    colorscheme lacold-#{family}"
             end
-            content = content.gsub(/\bcolorscheme lacold-(\w+)-(?:light|dark)\b/) do |match|
-              family = "lacold-#{Regexp.last_match(1)}"
-              installed_paths(id).any? { |file| File.basename(file) == "#{family}.vim" } ? "colorscheme #{family}" : match
-            end
           end
-          # These labels are specific to the known Emacs Lacold selector.
-          if path.end_with?("/workbench/editor-ui.el")
-            content = content.gsub(/(:tag ")Air (Blue|Green|Orange|Pink|Purple|Rainbow)/, '\1\2')
-          end
-          destination = File.join(File.dirname(path), rename.call(File.basename(path)))
+          destination = File.join(File.dirname(path), renamed)
           next if content == original && destination == path
-          if destination != path && File.exist?(destination) && File.binread(destination) != content
+          if destination != path && (@state["files"].key?(destination) ||
+              (File.exist?(destination) && File.binread(destination) != content) ||
+              (@plan.key?(destination) && @plan[destination] != content))
             raise Error, "migration collision: #{destination}; no files changed"
           end
-          @out.puts "#{dry_run ? 'Would migrate' : 'Migrate'}: #{path}#{destination == path ? '' : " → #{destination}"}"
-          next if dry_run
-          # Migration has its own ownership, so removing a theme does not undo
-          # references to the current public name. Backups remain reversible.
-          [path, destination].uniq.each do |file|
-            migration_backup(file)
-          end
+          @out.puts "#{dry_run ? 'Would migrate' : 'Migrate'}: #{path} → #{destination}"
+          [path, destination].uniq.each { |file| migration_backup(file) }
           @plan[destination] = content
-          if path.end_with?(".el") && File.file?("#{path}c")
+          @plan[path] = nil if destination != path
+          if installed.include?(path) && path.end_with?(".el") && File.file?("#{path}c")
             migration_backup("#{path}c")
             @plan["#{path}c"] = nil
-          end
-          if destination != path
-            @plan[path] = nil
           end
         end
       end
       commit! unless dry_run || @plan.empty?
-      @out.puts "Migration scope: known theme directories and named config files only."
+      @out.puts "Migration scope: managed items, known theme directories and named config files only."
     end
 
     def migration_backup(path)

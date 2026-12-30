@@ -61,6 +61,10 @@ module Lacold
           vs_color("CppNewDeleteSemanticTokenFormat", foreground: theme.syntax_color(:keyword, theme.primary), transparent_background: true),
           vs_color("Preprocessor Keyword", foreground: theme.syntax_color(:preprocessor, theme.primary), transparent_background: true),
           vs_color("preprocessor text", foreground: theme.fg, transparent_background: true),
+          vs_color("parameter name", foreground: theme.syntax.fetch(:parameter), transparent_background: true),
+          vs_color("method name", foreground: theme.syntax.fetch(:function), transparent_background: true),
+          vs_color("CppParameterSemanticTokenFormat", foreground: theme.syntax.fetch(:parameter), transparent_background: true),
+          vs_color("CppFunctionSemanticTokenFormat", foreground: theme.syntax.fetch(:function), transparent_background: true),
           vs_color("CppMacroSemanticTokenFormat", foreground: theme.syntax_color(:macro, theme.accent_secondary), transparent_background: true),
           vs_color("Comment", foreground: theme.muted, transparent_background: true),
           vs_color("String", foreground: theme.syntax_color(:string, theme.fg), transparent_background: true),
@@ -70,8 +74,8 @@ module Lacold
         marker_colors = [
           vs_color("Current Statement", transparent_foreground: true, background: theme.line),
           vs_color("Brace Matching (Rectangle)", transparent_foreground: true, background: theme.bracket),
-          vs_color("Syntax Error", foreground: theme.strong, transparent_background: true),
-          vs_color("Warning", foreground: theme.accent_secondary, transparent_background: true)
+          vs_color("Syntax Error", foreground: theme.red, transparent_background: true),
+          vs_color("Warning", foreground: theme.orange, transparent_background: true)
         ].join("\n")
         <<~XML
           <?xml version="1.0" encoding="utf-8"?>

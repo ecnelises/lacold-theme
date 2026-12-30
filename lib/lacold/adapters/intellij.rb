@@ -32,7 +32,10 @@ module Lacold
           attribute("DEFAULT_STRING", foreground: theme.syntax_color(:string, theme.fg)),
           attribute("DEFAULT_NUMBER", foreground: theme.syntax_color(:number, theme.accent_secondary)),
           attribute("DEFAULT_CONSTANT", foreground: theme.syntax_color(:constant, theme.fg)),
-          attribute("DEFAULT_FUNCTION_DECLARATION", foreground: theme.syntax_color(:function, theme.fg), font_type: 1),
+          attribute("DEFAULT_FUNCTION_DECLARATION", foreground: theme.syntax.fetch(:definition), font_type: 1),
+          attribute("DEFAULT_FUNCTION_CALL", foreground: theme.syntax.fetch(:function)),
+          attribute("DEFAULT_PARAMETER", foreground: theme.syntax.fetch(:parameter), font_type: 2),
+          attribute("DEFAULT_OPERATION_SIGN", foreground: theme.syntax.fetch(:operator)),
           attribute("DEFAULT_INSTANCE_FIELD", foreground: theme.syntax_color(:property, theme.fg)),
           attribute("DEFAULT_STATIC_FIELD", foreground: theme.syntax_color(:property, theme.fg)),
           attribute("DEFAULT_CLASS_NAME", foreground: theme.syntax_color(:type, theme.accent_secondary)),
@@ -41,16 +44,15 @@ module Lacold
           attribute("DEFAULT_LINE_COMMENT", foreground: theme.muted, font_type: 2),
           attribute("DEFAULT_BLOCK_COMMENT", foreground: theme.muted, font_type: 2),
           attribute("DEFAULT_DOC_COMMENT", foreground: theme.muted, font_type: 2),
-          attribute("DEFAULT_INVALID_STRING_ESCAPE", foreground: theme.strong, effect: theme.strong),
-          attribute("ERRORS_ATTRIBUTES", foreground: theme.strong, effect: theme.strong),
-          attribute("WARNING_ATTRIBUTES", foreground: theme.accent_secondary, effect: theme.accent_secondary)
+          attribute("DEFAULT_INVALID_STRING_ESCAPE", foreground: theme.red, effect: theme.red),
+          attribute("ERRORS_ATTRIBUTES", foreground: theme.red, effect: theme.red),
+          attribute("WARNING_ATTRIBUTES", foreground: theme.orange, effect: theme.orange)
         ].join("\n")
         <<~XML
           <?xml version="1.0" encoding="UTF-8"?>
           <scheme name="#{xml(theme.name)}" version="142" parent_scheme="Default">
             <metaInfo><property name="created">Lacold #{Lacold::VERSION}</property></metaInfo>
             <option name="LINE_SPACING" value="1.1" />
-            <option name="EDITOR_FONT_SIZE" value="13" />
             <colors>
               <option name="CARET_COLOR" value="#{bare(theme.primary)}" />
               <option name="CARET_ROW_COLOR" value="#{bare(theme.line)}" />

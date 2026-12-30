@@ -2,8 +2,7 @@
 
 module Lacold
   module Palettes
-    BACKGROUND = "air"
-    MODES = %i[light dark].freeze
+    MODES = Catalog::MODES
 
     AIR_LIGHT = {
       bg: "#F7F7F7", surface: "#F2F2F1", raised: "#ECEDEB",
@@ -25,7 +24,7 @@ module Lacold
     # accent instead. This is the part of the original
     # iA configuration that should remain legible even in a non-blue variant.
     SEMANTIC_LIGHT = {
-      selection_fg: "#2F3133", tab_bg: "#F5F5F3",
+      blue: "#3874AC", blue_bright: "#5280A9", selection_fg: "#2F3133", tab_bg: "#F5F5F3",
       red: "#AA4949", red_bright: "#B65A5A", red_wash: "#F3DCDD",
       orange: "#9D5419", orange_bright: "#B46A30", orange_wash: "#F5E1D2",
       yellow: "#7E6000", yellow_bright: "#94720A", yellow_wash: "#F4EBC5",
@@ -37,7 +36,7 @@ module Lacold
     }.freeze
 
     SEMANTIC_DARK = {
-      selection_fg: "#DCDDDE", tab_bg: "#232528",
+      blue: "#6899C2", blue_bright: "#7E9EB8", selection_fg: "#DCDDDE", tab_bg: "#232528",
       red: "#D57171", red_bright: "#DF8585", red_wash: "#492E31",
       orange: "#D58446", orange_bright: "#E19A62", orange_wash: "#493429",
       yellow: "#CCA643", yellow_bright: "#D8B75C", yellow_wash: "#4A4024",
@@ -99,101 +98,130 @@ module Lacold
           wash: "#493429", selection: "#563B2C", inactive_selection: "#352F2B", bracket: "#49372D"
         }
       },
-      # Rainbow keeps the interface on a quiet blue-cyan axis. Its spectrum is
-      # applied separately to sparse syntax roles below, never to backgrounds
-      # or general UI chrome.
-      "rainbow" => {
-        light: {
-          strong: "#2E679B", primary: "#356F9F", secondary: "#4D7D86", faint: "#85ADB5",
-          wash: "#DDEBED", selection: "#D8E8EC", inactive_selection: "#E7ECEC", bracket: "#DCE8EA"
-        },
-        dark: {
-          strong: "#89B7BE", primary: "#75A7AF", secondary: "#82B5DE", faint: "#52737A",
-          wash: "#2B4044", selection: "#344A4F", inactive_selection: "#2D3436", bracket: "#304247"
-        }
+    }.freeze
+
+    PAPERS = {
+      "paper" => {
+        light: %w[FBF6E9 F5EFDF EFE8D8 F6F0E2 DDD5C3 525B5F 69716F 85877D],
+        dark:  %w[26231F 2D2924 353029 312C25 433C33 D6CDBD ACA393 82786A]
+      },
+      "sage" => {
+        light: %w[EFF8ED E8F1E6 E1EBDF EAF3E8 CFDCCF 4D5955 65736C 829087],
+        dark:  %w[1D2521 232D28 2A352F 26312B 35443C C7D4CC 9EAEA4 71847A]
+      },
+      "mono" => {
+        light: %w[F8F8F8 F0F0F0 EAEAEA F3F3F3 DADADA 3B3B3B 585858 6B6B6B],
+        dark:  %w[1E1E1E 272727 303030 252525 383838 CFCFCF B1B1B1 929292]
       }
     }.freeze
-
-    RAINBOW_SPECTRUM_LIGHT = {
-      red: "#A64050", orange: "#9A4D16", yellow: "#7E6000",
-      green: "#2F7653", cyan: "#3F747D", blue: "#3874AC",
-      violet: "#6F55A3", ink: "#46484A", gray: "#65686B"
+    BERRY = {light: %w[#B32C5A #91506B], dark: %w[#E982A1 #C994A2]}.freeze
+    RAINBOW = {
+      light: %w[#C51459 #B44909 #896100 #477500 #006E83 #365DA8 #7741BF],
+      dark: %w[#F0719A #E982A1 #DCC477 #A7CC69 #70C9D8 #86AEED #B89BE8]
     }.freeze
-
-    RAINBOW_SPECTRUM_DARK = {
-      red: "#D97A86", orange: "#D78A50", yellow: "#CCA643",
-      green: "#75AC8D", cyan: "#75A7AF", blue: "#6899C2",
-      violet: "#A18BCF", ink: "#CACBCC", gray: "#9B9D9F"
-    }.freeze
-
-    SPECTRUM = {
-      "rainbow" => {light: RAINBOW_SPECTRUM_LIGHT, dark: RAINBOW_SPECTRUM_DARK}
-    }.freeze
-
-    # Seven chromatic lanes plus ink and gray. Variables, operators and
-    # punctuation use the neutral lanes to keep a stable reading rhythm.
-    SYNTAX = {
-      "rainbow" => {
-        light: {
-          keyword: RAINBOW_SPECTRUM_LIGHT[:violet],
-          type: RAINBOW_SPECTRUM_LIGHT[:blue], builtin: RAINBOW_SPECTRUM_LIGHT[:blue],
-          function: RAINBOW_SPECTRUM_LIGHT[:cyan],
-          string: RAINBOW_SPECTRUM_LIGHT[:green], regexp: RAINBOW_SPECTRUM_LIGHT[:green],
-          constant: RAINBOW_SPECTRUM_LIGHT[:yellow],
-          label: RAINBOW_SPECTRUM_LIGHT[:yellow], symbol: RAINBOW_SPECTRUM_LIGHT[:yellow],
-          number: RAINBOW_SPECTRUM_LIGHT[:orange], tag: RAINBOW_SPECTRUM_LIGHT[:orange],
-          attribute: RAINBOW_SPECTRUM_LIGHT[:red], decorator: RAINBOW_SPECTRUM_LIGHT[:red],
-          macro: RAINBOW_SPECTRUM_LIGHT[:red], preprocessor: RAINBOW_SPECTRUM_LIGHT[:red],
-          property: RAINBOW_SPECTRUM_LIGHT[:red], escape: RAINBOW_SPECTRUM_LIGHT[:red],
-          variable: RAINBOW_SPECTRUM_LIGHT[:ink],
-          operator: RAINBOW_SPECTRUM_LIGHT[:gray], punctuation: RAINBOW_SPECTRUM_LIGHT[:gray]
-        },
-        dark: {
-          keyword: RAINBOW_SPECTRUM_DARK[:violet],
-          type: RAINBOW_SPECTRUM_DARK[:blue], builtin: RAINBOW_SPECTRUM_DARK[:blue],
-          function: RAINBOW_SPECTRUM_DARK[:cyan],
-          string: RAINBOW_SPECTRUM_DARK[:green], regexp: RAINBOW_SPECTRUM_DARK[:green],
-          constant: RAINBOW_SPECTRUM_DARK[:yellow],
-          label: RAINBOW_SPECTRUM_DARK[:yellow], symbol: RAINBOW_SPECTRUM_DARK[:yellow],
-          number: RAINBOW_SPECTRUM_DARK[:orange], tag: RAINBOW_SPECTRUM_DARK[:orange],
-          attribute: RAINBOW_SPECTRUM_DARK[:red], decorator: RAINBOW_SPECTRUM_DARK[:red],
-          macro: RAINBOW_SPECTRUM_DARK[:red], preprocessor: RAINBOW_SPECTRUM_DARK[:red],
-          property: RAINBOW_SPECTRUM_DARK[:red], escape: RAINBOW_SPECTRUM_DARK[:red],
-          variable: RAINBOW_SPECTRUM_DARK[:ink],
-          operator: RAINBOW_SPECTRUM_DARK[:gray], punctuation: RAINBOW_SPECTRUM_DARK[:gray]
-        }
-      }
-    }.freeze
-
-    AIR = {light: AIR_LIGHT, dark: AIR_DARK}.freeze
     SEMANTICS = {light: SEMANTIC_LIGHT, dark: SEMANTIC_DARK}.freeze
 
     module_function
 
-    def themes(colors: ACCENTS.keys.sort, modes: MODES)
-      colors = Array(colors).map { |value| value.to_s.downcase }
-      modes = Array(modes).map { |value| value.to_s.downcase.to_sym }
-      validate!(colors, ACCENTS.keys, "color")
-      validate!(modes, MODES, "mode")
+    def resolve(tuple, mode, overrides: {})
+      background, name, profile = tuple
+      strict = tuple == Catalog::PRESETS["pure"]
+      paper = strict ? "mono" : background
+      ink = neutrals(paper, mode).merge(overrides.fetch(:neutrals, {}))
+      ui = accent(paper, mode, name, ink).merge(overrides.fetch(:accent, {}))
+      feedback = semantics(paper, mode, ink).merge(overrides.fetch(:semantics, {}))
+      spectrum = profile == "rainbow" ? rainbow(mode, ink).merge(overrides.fetch(:spectrum, {})) : {}
+      syntax = syntax_colors(profile, ink, ui, spectrum, strict).merge(overrides.fetch(:syntax, {}))
+      Theme.new(tuple: tuple, mode: mode, neutrals: ink, accent: ui,
+                semantics: feedback, spectrum: spectrum, syntax: syntax)
+    end
 
-      colors.product(modes).map do |color, mode|
-        Theme.new(
-          background: BACKGROUND, color: color, mode: mode,
-          neutrals: AIR.fetch(mode),
-          accent: ACCENTS.fetch(color).fetch(mode),
-          semantics: SEMANTICS.fetch(mode),
-          spectrum: SPECTRUM.fetch(color, {}).fetch(mode, {}),
-          syntax: SYNTAX.fetch(color, {}).fetch(mode, {})
-        )
+    def neutrals(paper, mode)
+      return mode == :light ? AIR_LIGHT : AIR_DARK if paper == "air"
+      values = PAPERS.fetch(paper).fetch(mode).map { |v| "##{v}" }
+      base = %i[bg surface raised line border fg secondary muted].zip(values).to_h
+      faint = Color.mix(base[:bg], base[:muted], 0.65)
+      base.merge(faint: faint, line_nr: faint, line_nr_active: base[:secondary], whitespace: faint)
+    end
+
+    def accent(paper, mode, name, ink)
+      bg, fg = ink.values_at(:bg, :fg)
+      dark = mode == :dark
+      source = ACCENTS.dig(name, mode)
+      return source if paper == "air" && source
+      primary, secondary = source ? source.values_at(:primary, :secondary) : [fg, ink[:secondary]]
+      primary, secondary = BERRY[mode] if paper == "paper" && name == "pink"
+      primary = Color.readable(primary, bg)
+      strong = Color.mix(primary, dark ? "#FFFFFF" : "#000000", 0.18)
+      selection = Color.mix(bg, primary, dark ? 0.28 : 0.16)
+      if paper == "mono"
+        primary = strong = dark ? "#F7F7F7" : "#171717"
+        selection = dark ? "#4A4A4A" : "#D7D7D7"
       end
+      {
+        strong: strong, primary: primary, secondary: Color.readable(secondary, bg, 3.8),
+        faint: Color.mix(bg, primary, 0.60), wash: Color.mix(bg, primary, dark ? 0.18 : 0.11),
+        selection: selection, inactive_selection: Color.mix(bg, selection, 0.56),
+        bracket: Color.mix(bg, selection, 0.74)
+      }
     end
 
-    def validate!(selected, available, kind)
-      unknown = selected - available
-      return if unknown.empty?
-
-      raise Error, "unknown #{kind}: #{unknown.join(', ')} (available: #{available.join(', ')})"
+    def semantics(paper, mode, ink)
+      colors = SEMANTICS.fetch(mode).dup
+      return colors if paper == "air"
+      dark = mode == :dark
+      bg, fg = ink.values_at(:bg, :fg)
+      colors[:tab_bg] = Color.mix(bg, ink[:surface], 0.65)
+      colors[:selection_fg] = Color.mix(fg, dark ? "#FFFFFF" : "#000000", 0.28)
+      if paper == "mono"
+        tones = dark ? %w[FA B2 CD A1 DC BF E4 27 77 CC EE] : %w[18 52 64 41 34 5A 2A 28 77 D8 FA]
+        %i[red orange yellow green purple cyan blue terminal_black terminal_bright_black terminal_white terminal_bright_white].zip(tones) do |key, tone|
+          colors[key] = "##{tone * 3}"
+        end
+      end
+      %i[red orange yellow green purple cyan blue].each do |key|
+        colors[key] = Color.readable(colors[key], bg)
+        colors[:"#{key}_bright"] = Color.mix(colors[key], "#FFFFFF", 0.14) if paper == "mono"
+        wash = :"#{key}_wash"
+        colors[wash] = Color.mix(bg, colors[key], dark ? 0.16 : 0.12) if colors.key?(wash)
+      end
+      colors
     end
-    private_class_method :validate!
+
+    def rainbow(mode, ink)
+      lanes = RAINBOW.fetch(mode).map { |value| Color.readable(value, ink[:bg]) }
+      %i[red orange yellow green cyan blue violet].zip(lanes).to_h
+        .merge(ink: ink[:fg], gray: Color.readable(ink[:secondary], ink[:bg]))
+    end
+
+    def syntax_colors(profile, ink, ui, spectrum, strict)
+      fg, bg = ink.values_at(:fg, :bg)
+      gray = Color.readable(ink[:secondary], bg)
+      case profile
+      when "pure"
+        keyword = type = macro = definition = strict ? ui[:strong] : Color.mix(fg, mode_endpoint(bg), 0.38)
+        function = parameter = fg
+        number = string = gray
+      when "ink"
+        keyword = ui[:primary]
+        type = macro = Color.readable(ui[:secondary], bg)
+        function = definition = parameter = number = string = fg
+      when "rainbow"
+        keyword, parameter, string, function, type, macro, number = spectrum.values_at(:red, :orange, :yellow, :green, :cyan, :blue, :violet)
+        definition = function
+        fg, gray = spectrum.values_at(:ink, :gray)
+      end
+      {
+        keyword: keyword, type: type, builtin: type, function: function, definition: definition,
+        parameter: parameter, string: string, regexp: string, constant: number, number: number,
+        label: fg, symbol: fg, tag: keyword, attribute: macro, decorator: macro, macro: macro,
+        preprocessor: macro, property: fg, escape: macro, variable: fg, namespace: fg,
+        operator: gray, punctuation: gray, link: keyword
+      }
+    end
+
+    def mode_endpoint(bg)
+      Color.luminance(bg) < 0.179 ? "#FFFFFF" : "#000000"
+    end
   end
 end

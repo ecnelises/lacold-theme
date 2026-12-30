@@ -47,3 +47,9 @@ complete -c lacold -l color -xa 'blue green orange pink purple rainbow'
 complete -c lacold -l mode -xa 'light dark auto'
 complete -c lacold -n '__fish_seen_subcommand_from migrate' -l dry-run
 _lacold_appearance_changed
+complete -c lacold -l preset -xa 'pure air paper sage rainbow'
+complete -c lacold -l background -xa 'air paper sage'
+complete -c lacold -l accent -xa 'none blue green orange pink purple'
+complete -c lacold -l syntax -xa 'pure ink rainbow'
+complete -c lacold -l profile -x
+complete -c lacold -l config -rF

@@ -1,84 +1,33 @@
 # Lacold
 
-<p>
-<img src="assets/lacold-wordmark-logo.png" alt="Lacold" width="150" align="left">
-Lacold is an ink-first theme family for editors, terminals, and developer tools.
-Neutral colors carry most text and interface hierarchy, restrained accents add
-structure, and a fixed semantic palette keeps feedback clear.<br><br>
-The theme family includes Blue, Green, Orange, Pink, Purple, and Rainbow in
-independent Light and Dark palettes: twelve variants in total.
-</p>
+[Theme Composer](https://aozy.app/lacold/composer/) · [Gallery](https://aozy.app/lacold/composer/?view=gallery) · [Downloads](https://github.com/ecnelises/lacold-theme/releases/latest) · [Upgrading](#upgrading)
 
-<br clear="left">
+Lacold is an ink-first theme family for editors, terminals and developer tools.
+Start with one of five Light/Dark pairs or compose your own. Native files work
+without Ruby, a plugin service or a particular font.
 
-## Preview
+| Preset | Background | Accent | Syntax |
+| --- | --- | --- | --- |
+| Pure | Air, grayscale | None | Pure |
+| Air | Air | Blue | Ink |
+| Paper | Paper | Pink (berry) | Ink |
+| Sage | Sage | Green | Ink |
+| Rainbow | Paper | Blue | Rainbow |
 
-<p align="center">
-<picture>
-    <source media="(prefers-color-scheme: dark)"
-            srcset="assets/screenshots/dark-air-blue.png">
-    <source media="(prefers-color-scheme: light)"
-            srcset="assets/screenshots/light-air-blue.png">
-    <img src="assets/screenshots/dark-air-blue.png"
-        alt="Lacold Blue"
-        width="100%">
-</picture>
-</p>
+![Pure, Air, Paper, Sage and Rainbow. Light on the left, Dark on the right.](assets/screenshots/presets.png)
 
-<p align="center">
-<em>Lacold Blue — the preview follows your GitHub appearance.</em>
-</p>
+The same C++ fragment in IBM Plex Mono, with italic parameters and comments.
+[Paper Dark and Sage Dark](assets/screenshots/paper-sage-dark.png) ·
+[Pure in grayscale](assets/screenshots/pure.png) ·
+[Compare live](https://aozy.app/lacold/composer/?view=compare)
 
-<details>
-<summary><strong>View all variants</strong></summary>
+## Install
 
-<br>
-
-<table>
-<thead>
-    <tr>
-    <th>Accent</th>
-    <th>Light</th>
-    <th>Dark</th>
-    </tr>
-</thead>
-<tbody>
-    <tr>
-    <th>Blue</th>
-    <td><img src="assets/screenshots/light-air-blue.png" alt="Lacold Blue Light"></td>
-    <td><img src="assets/screenshots/dark-air-blue.png" alt="Lacold Blue Dark"></td>
-    </tr>
-    <tr>
-    <th>Green</th>
-    <td><img src="assets/screenshots/light-air-green.png" alt="Lacold Green Light"></td>
-    <td><img src="assets/screenshots/dark-air-green.png" alt="Lacold Green Dark"></td>
-    </tr>
-    <tr>
-    <th>Orange</th>
-    <td><img src="assets/screenshots/light-air-orange.png" alt="Lacold Orange Light"></td>
-    <td><img src="assets/screenshots/dark-air-orange.png" alt="Lacold Orange Dark"></td>
-    </tr>
-    <tr>
-    <th>Pink</th>
-    <td><img src="assets/screenshots/light-air-pink.png" alt="Lacold Pink Light"></td>
-    <td><img src="assets/screenshots/dark-air-pink.png" alt="Lacold Pink Dark"></td>
-    </tr>
-    <tr>
-    <th>Purple</th>
-    <td><img src="assets/screenshots/light-air-purple.png" alt="Lacold Purple Light"></td>
-    <td><img src="assets/screenshots/dark-air-purple.png" alt="Lacold Purple Dark"></td>
-    </tr>
-    <tr>
-    <th>Rainbow</th>
-    <td><img src="assets/screenshots/light-air-rainbow.png" alt="Lacold Rainbow Light"></td>
-    <td><img src="assets/screenshots/dark-air-rainbow.png" alt="Lacold Rainbow Dark"></td>
-    </tr>
-</tbody>
-</table>
-
-</details>
-
-## Usage
+Download the VSIX for VS Code, or extract a target archive from
+[Releases](https://github.com/ecnelises/lacold-theme/releases/latest).
+[Composer](https://aozy.app/lacold/composer/) exports one appearance or a
+pair for your target. Click a code line to select it in both panes. Pasted
+text stays in the tab. Syntax scopes in the preview are approximate.
 
 Editors: [VS Code](targets/vscode/README.md) ·
 [Visual Studio](targets/visual-studio/README.md) ·
@@ -100,8 +49,80 @@ CLI tools: [Fish](targets/fish/README.md) · [Tmux](targets/tmux/README.md) ·
 [BTop](targets/btop/README.md) · [Codex CLI](targets/codex/README.md) ·
 [OpenCode](targets/opencode/README.md) · [Agy](targets/agy/README.md)
 
-Fish, Vim/NeoVim, OpenCode, and iTerm2 produce adaptive Light/Dark artifacts
-when both modes are selected. Kitty also produces automatic-appearance bundles.
+Fish, Vim/Neovim, OpenCode and iTerm2 combine complete pairs into adaptive
+files. Kitty includes three automatic appearance files. Other targets
+provide individual appearances or integration snippets. Agy inherits its
+terminal. Use the filename in your download when an example uses a different
+preset. Terminals can reuse an equivalent family when only syntax differs.
+
+## Compose from the command line
+
+Use Ruby 3.2 or later. The generator uses only the standard library.
+
+```sh
+bin/lacold list
+bin/lacold build
+bin/lacold build --preset paper --mode dark
+bin/lacold build --preset pure --target vscode,emacs,vim
+bin/lacold build --background sage --accent purple --syntax rainbow \
+  --mode light --target vscode,emacs,vim --output tmp/custom
+bin/lacold build --preset paper --accent green
+bin/lacold build --profile compiler --config profiles.json
+```
+
+With no selection, `build` generates ten variants in `dist/`. Mode and target
+filters accept comma lists. A custom selection starts with Air, Blue and Ink.
+Choosing only a background also chooses its usual accent. A preset or profile
+supplies a base, then explicit options win. Omit mode or use `auto` for a pair.
+`--all` enumerates 108 combinations in 54 pairs and only accepts mode, target
+and output filters. Give each build its own output directory to keep it.
+Subsequent builds remove obsolete, unmodified files from the earlier manifest.
+
+Save this as `profiles.json`, or download it from Composer. The generator
+reads a file only when you select a named profile.
+
+```json
+{"profiles":{"compiler":{"background":"sage","accent":"purple","syntax":"rainbow","mode":"auto"}}}
+```
+
+- **Background** chooses air, paper or sage. Light and Dark have separate palettes.
+- **Accent** chooses none, blue, green, orange, pink or purple. None keeps
+  controls neutral. Functional colors and Rainbow syntax remain available.
+- **Syntax** chooses pure, ink or rainbow. Pure uses weight and luminance.
+  Ink emphasizes keywords, types and macros. Rainbow separates keywords,
+  types, functions, parameters, strings, numbers and macros into seven hues.
+  Ordinary names, properties and namespaces keep the foreground color.
+
+Only Air + None + Pure makes all Lacold roles grayscale, including ANSI,
+diffs and diagnostics. Other Pure syntax combinations keep the paper and UI
+colors. Host defaults, third-party decorations, explicit terminal RGB escapes
+and local overrides can add color. Parameter italics and bold definitions
+depend on the scopes a host exposes and on your font. Generic calls stay upright.
+
+## Upgrading
+
+| Previous selection | Current selection | Family ID |
+| --- | --- | --- |
+| Air Blue or Blue | Air | `lacold-air` |
+| Air Green or Green | `--color green` | `lacold-air-green-ink` |
+| Air Orange or Orange | `--color orange` | `lacold-air-orange-ink` |
+| Air Pink or Pink | `--color pink` | `lacold-air-pink-ink` |
+| Air Purple or Purple | `--color purple` | `lacold-air-purple-ink` |
+| Old Rainbow | `--color rainbow` | `lacold-air-blue-rainbow` |
+| New Rainbow | `--preset rainbow` | `lacold-rainbow` |
+
+Append `-light` or `-dark` for a single appearance. Legacy Rainbow keeps Air
+with the upgraded syntax palette. Rebuild old custom accents or export them
+from Composer. In VS Code, reselect the theme after upgrading the extension.
+Reimport app-managed profiles and update startup references manually when
+the host keeps its own database.
+
+Run `lacold migrate --dry-run` before `lacold migrate`. Managed installations
+retain overrides and original backups. The migration recognizes specific
+historical filenames and references in known directories. New Air is valid.
+Without versioned state, a bare Rainbow name is ambiguous and stays untouched.
+Use `lacold use ITEM rainbow auto` for legacy Rainbow after adoption.
+Migration backups live in the private state file separately from removal.
 
 ## Shell command
 
@@ -131,7 +152,9 @@ the developer build command.
 lacold list                              # all 27 targets, files, configured colors
 lacold show kitty                        # palette roles, hex values, references
 lacold variants
-lacold install kitty --color blue --mode auto
+lacold install kitty --preset paper --mode auto
+lacold install vim --profile compiler --config profiles.json
+lacold use vim --background sage --accent purple --syntax ink --mode auto
 lacold install fish --color orange --mode auto
 lacold install fzf --color orange --mode auto
 lacold use kitty pink auto
@@ -142,7 +165,7 @@ lacold reset kitty bg
 lacold reload all
 lacold remove kitty
 lacold migrate --dry-run
-lacold migrate                           # remove legacy Lacold Air names
+lacold migrate                           # upgrade known names and managed items
 ```
 
 `install` writes native files and configures selection for Fish, Kitty, Vim,
@@ -183,49 +206,31 @@ external edits untouched by aborting before changes. If a managed file was
 edited outside Lacold, reconcile it with the original backup before retrying.
 Empty directories can remain after removal.
 
-Migration only visits known theme directories and explicitly named startup or
-settings files. It backs up old files/references, detects filename collisions,
-and removes stale Emacs bytecode instead of rewriting compiled bytes. It does
-not search your home directory. App-managed imported profile databases are
-outside its scope. Originals are retained in the private state's `migrations`
-map; migration is separate from theme removal.
-
-## Design
-
-Lacold keeps ordinary syntax neutral and uses authored accents for structure,
-navigation, and selection. Diagnostics, diffs, search, and terminal ANSI colors
-use consistent semantic roles across every variant.
-
-Rainbow keeps the interface on a calm blue-cyan axis while its syntax uses seven
-chromatic lanes plus neutral ink and gray.
-
 ## Development
-
-Lacold requires Ruby 3.2 or newer and has no runtime gem dependencies.
 
 ```sh
 bundle install
 bundle exec rake check
 bundle exec rake build
+bin/lacold build --all --output tmp/all
 bundle exec rake site
+python3 scripts/check_site.py
+python3 -m http.server 8000 --bind 127.0.0.1 --directory _site
 ```
 
-Generated themes are written to `dist/`. Use `--output` to choose another
-directory.
+Open [localhost](http://127.0.0.1:8000/). The static site uses Ruby-generated
+palette data and fetches only the selected target index and requested download.
+Aozy publishes it under `/lacold/composer/`. To refresh the three README
+specimens, run `python3 scripts/screenshots.py` with Chrome, Playwright and
+IBM Plex Mono available while serving the site locally.
 
-For a focused build, use the CLI directly:
-
-```sh
-bin/lacold list
-bin/lacold build --target vim,kitty --color pink --mode dark
-```
-
-`rake check` validates palettes, contrast, generated output, manifest
-completeness, and deterministic builds. The static demo is built into `_site/`.
-
-Version tags such as `v0.1.0` create release archives, checksums, and a VSIX.
-Publishing to Visual Studio Marketplace and Open VSX is enabled when the
-corresponding repository credentials are configured.
+Tests use Bash, Zsh, Fish and Vim in disposable homes. The validator checks
+catalog coverage, pairing, contrast and extension references. Text colors
+are moved toward black or white in 1% steps where needed, particularly for
+secondary type colors on light paper. Muted comments and decorative guides
+are assessed separately. Manifest schema 2 records tuples, checksums and
+per-target file aliases. Release tags build archives and a VSIX with vsce.
+Marketplace and Open VSX publishing require their repository credentials.
 
 ## License
 

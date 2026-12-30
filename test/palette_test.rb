@@ -3,107 +3,84 @@
 require_relative "test_helper"
 
 class PaletteTest < Minitest::Test
-  def test_official_matrix_contains_twelve_air_themes
-    themes = Lacold.themes
-
-    assert_equal 12, themes.size
-    assert_equal ["blue", "green", "orange", "pink", "purple", "rainbow"], themes.map(&:color).uniq.sort
-    assert_equal %i[dark light], themes.map(&:mode).uniq.sort
-    assert_equal ["air"], themes.map(&:background).uniq
-    assert_equal themes.size, themes.map(&:id).uniq.size
+  def test_public_catalog_and_full_matrix
+    presets = Lacold.themes
+    assert_equal %w[pure air paper sage rainbow].product(%i[light dark]), presets.map { |t| [t.preset, t.mode] }
+    all = Lacold.themes(all: true)
+    assert_equal 108, all.uniq(&:id).size
+    assert_equal 54, all.uniq(&:family_id).size
+    assert_equal Lacold::Catalog::ALL.product(Lacold.modes), all.map { |t| [t.tuple, t.mode] }
+    all.group_by(&:family_id).each_value do |light, dark|
+      assert_equal light.tuple, dark.tuple
+      assert_equal light.family_name, dark.family_name
+    end
+    presets.each do |theme|
+      assert_equal theme.to_h, all.find { |t| t.id == theme.id }.to_h
+    end
   end
 
-  def test_air_neutrals_come_from_the_ia_reference
-    light = Lacold.themes(colors: ["blue"], modes: [:light]).first
-    dark = Lacold.themes(colors: ["blue"], modes: [:dark]).first
-
-    assert_equal "#F7F7F7", light.bg
-    assert_equal "#46484A", light.fg
-    assert_equal "#1E1F20", dark.bg
-    assert_equal "#CACBCC", dark.fg
-  end
-
-  def test_light_and_dark_variants_share_a_family_identity
+  def test_air_regression_and_paper_berry
     light, dark = Lacold.themes(colors: ["blue"])
-
-    assert_equal "lacold-blue", light.family_id
-    assert_equal light.family_id, dark.family_id
-    assert_equal "Lacold Blue", light.family_name
-    assert_equal light.family_name, dark.family_name
+    assert_equal ["lacold-air", "Lacold Air"], [light.family_id, light.family_name]
+    assert_equal Lacold::Palettes::AIR_LIGHT, light.neutrals
+    assert_equal Lacold::Palettes::AIR_DARK, dark.neutrals
+    assert_equal %w[#F7F7F7 #46484A #3874AC #5280A9 #DCE8F3], [light.bg,light.fg,light.primary,light.accent_secondary,light.selection]
+    assert_equal %w[#1E1F20 #CACBCC #6899C2 #7E9EB8 #344657], [dark.bg,dark.fg,dark.primary,dark.accent_secondary,dark.selection]
+    assert_equal %w[#A23B72 #D47BA8], Lacold.themes(accent: "pink").map(&:primary)
+    assert_equal [%w[#B32C5A #91506B], %w[#E982A1 #C994A2]], Lacold.themes(background: "paper").map { |t| [t.primary,t.accent_secondary] }
+    assert_equal "sage", Lacold.themes(background: "sage").first.preset
+    assert_equal "air", Lacold.themes(colors: ["rainbow"]).first.background
+    assert_equal "paper", Lacold.themes(preset: "rainbow").first.background
   end
 
   def test_all_authored_colors_are_valid_and_readable
-    Lacold.themes.each do |theme|
-      theme.colors.each_value do |value|
-        assert Lacold::Color.valid?(value), value
-      end
-      theme.syntax.each_value do |value|
-        assert_operator Lacold::Color.contrast(value, theme.bg), :>=, 4.5, "#{theme.id}: #{value}"
-      end
-      theme.spectrum.each_value do |value|
-        assert_operator Lacold::Color.contrast(value, theme.bg), :>=, 4.5, "#{theme.id}: #{value}"
-      end
-      assert_operator Lacold::Color.contrast(theme.fg, theme.bg), :>=, 4.5
-      assert_operator Lacold::Color.contrast(theme.primary, theme.bg), :>=, 4.5
-      assert_operator Lacold::Color.contrast(theme.accent_secondary, theme.bg), :>=, 3.8
-      assert_operator Lacold::Color.contrast(theme.fg, theme.selection), :>=, 4.5
-      assert_operator Lacold::Color.contrast(theme.red, theme.bg), :>=, 4.5
-      assert_operator Lacold::Color.contrast(theme.orange, theme.bg), :>=, 4.5
-      assert_operator Lacold::Color.contrast(theme.green, theme.bg), :>=, 4.5
+    assert Lacold::Validator.new.validate!
+    Lacold.themes(all: true).each do |theme|
+      assert_equal theme.primary, theme.caret
+      assert_equal 16, theme.ansi.size
+      assert_equal theme.to_h, JSON.parse(JSON.generate(theme.to_h))
+      assert_operator Lacold::Color.contrast(theme.muted,theme.bg), :>=, 3.0
     end
   end
 
-  def test_semantic_feedback_is_stable_across_accents
-    themes = Lacold.themes(modes: [:light])
-
-    assert_equal 1, themes.map(&:red).uniq.size
-    assert_equal 1, themes.map(&:orange).uniq.size
-    assert_equal 1, themes.map(&:green).uniq.size
-    assert_equal themes.size, themes.map(&:primary).uniq.size
+  def test_independent_dimensions
+    Lacold.backgrounds.product(Lacold.modes).each do |paper, mode|
+      variants = Lacold::Catalog::ACCENTS.map { |a| Lacold.themes(background: paper, accent: a, syntax: "rainbow", modes: [mode]).first }
+      assert_equal 1, variants.map(&:syntax).uniq.size
+      assert_equal 1, variants.map(&:semantics).uniq.size
+      assert_equal 1, variants.map(&:ansi).uniq.size
+      assert_equal 6, variants.map(&:primary).uniq.size
+      rainbow = variants.first
+      assert_equal 9, rainbow.spectrum.values.uniq.size
+      assert_equal %i[red orange yellow green cyan blue violet ink gray], rainbow.spectrum.keys
+      assert_equal rainbow.spectrum.values, rainbow.syntax.values_at(:keyword,:parameter,:string,:function,:type,:macro,:number,:variable,:operator)
+      assert_equal rainbow.fg, rainbow.syntax[:property]
+      assert_equal rainbow.fg, rainbow.syntax[:namespace]
+      assert_equal rainbow.fg, rainbow.caret
+      refute_equal rainbow.fg, rainbow.syntax[:keyword]
+    end
+    pure = Lacold.themes(background: "sage", accent: "orange", syntax: "pure")
+    assert_equal pure.map(&:syntax), Lacold.themes(background: "sage", accent: "pink", syntax: "pure").map(&:syntax)
+    refute_equal pure.first.primary, pure.first.syntax.fetch(:keyword)
+    refute_equal pure.first.bg, Lacold.themes(preset: "pure").first.bg
   end
 
-  def test_rainbow_maps_all_seven_hues_plus_ink_and_gray_to_syntax
-    theme = Lacold.themes(colors: ["rainbow"], modes: [:light]).first
-
-    assert_equal "#6F55A3", theme.syntax_color(:keyword, theme.primary)
-    assert_equal "#3874AC", theme.syntax_color(:type, theme.accent_secondary)
-    assert_equal "#3F747D", theme.syntax_color(:function, theme.fg)
-    assert_equal "#2F7653", theme.syntax_color(:string, theme.fg)
-    assert_equal "#7E6000", theme.syntax_color(:constant, theme.fg)
-    assert_equal "#9A4D16", theme.syntax_color(:number, theme.fg)
-    assert_equal "#A64050", theme.syntax_color(:attribute, theme.primary)
-    assert_equal "#A64050", theme.syntax_color(:property, theme.fg)
-    assert_equal theme.fg, theme.syntax_color(:variable, theme.fg)
-    assert_equal theme.secondary, theme.syntax_color(:operator, theme.secondary)
-  end
-
-  def test_rainbow_spectrum_has_seven_chromatic_and_two_neutral_lanes
-    roles = %i[red orange yellow green cyan blue violet ink gray]
-
-    Lacold::Palettes::MODES.each do |mode|
-      rainbow = Lacold.themes(colors: ["rainbow"], modes: [mode]).first
-
-      assert_equal roles, rainbow.spectrum.keys
-      assert_equal roles.size, rainbow.spectrum.values.uniq.size
-      assert_equal rainbow.spectrum.fetch(:violet), rainbow.syntax.fetch(:keyword)
-      assert_equal rainbow.spectrum.fetch(:blue), rainbow.syntax.fetch(:type)
-      assert_equal rainbow.spectrum.fetch(:cyan), rainbow.syntax.fetch(:function)
-      assert_equal rainbow.spectrum.fetch(:green), rainbow.syntax.fetch(:string)
-      assert_equal rainbow.spectrum.fetch(:yellow), rainbow.syntax.fetch(:constant)
-      assert_equal rainbow.spectrum.fetch(:orange), rainbow.syntax.fetch(:number)
-      assert_equal rainbow.spectrum.fetch(:red), rainbow.syntax.fetch(:attribute)
-      assert_equal rainbow.spectrum.fetch(:ink), rainbow.syntax.fetch(:variable)
-      assert_equal rainbow.spectrum.fetch(:gray), rainbow.syntax.fetch(:operator)
+  def test_pure_including_rendered_colors
+    pair = Lacold.themes(preset: "pure")
+    assert_equal pair.map(&:to_h), Lacold.themes(background: "air",accent: "none",syntax: "pure").map(&:to_h)
+    pair.each do |t|
+      refute_equal t.red, t.orange
+      assert_equal t.strong, t.syntax[:definition]
+      assert_equal t.fg, t.syntax[:function]
+      (t.colors.values + t.ansi.values).each { |v| assert_equal 1, Lacold::Color.rgb(v).uniq.size }
+    end
+    Lacold::Adapters.all.each do |adapter|
+      adapter.render(pair).each do |file|
+        next if file.path.end_with?(".md", ".txt", ".png")
+        file.content.scan(/#([0-9a-f]{6})(?:[0-9a-f]{2})?\b/i).flatten.each do |rgb|
+          assert_equal 1, rgb.scan(/../).uniq.size, "#{file.path} #{rgb}"
+        end
+      end
     end
   end
-
-  def test_caret_tracks_each_authored_accent
-    Lacold::Palettes::MODES.each do |mode|
-      themes = Lacold.themes(modes: [mode])
-
-      assert_equal themes.size, themes.map(&:caret).uniq.size
-      themes.each { |theme| assert_equal theme.primary, theme.caret }
-    end
-  end
-
 end

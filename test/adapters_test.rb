@@ -13,7 +13,9 @@ class AdaptersTest < Minitest::Test
     Lacold::Adapters.all.each do |adapter|
       outputs = adapter.render(themes)
       assert outputs.any?, adapter.id
-      if PAIRED_ADAPTERS.include?(adapter.id)
+      if adapter.id == "agy"
+        assert_equal ["agy/terminal.json", "agy/README.md"], outputs.map(&:path)
+      elsif PAIRED_ADAPTERS.include?(adapter.id)
         themes.map(&:family_id).uniq.each do |family_id|
           assert outputs.any? { |item| item.path.include?(family_id) }, "#{adapter.id} omitted #{family_id}"
         end
@@ -46,7 +48,7 @@ class AdaptersTest < Minitest::Test
     outputs = Lacold::Adapters.find("vscode").render(Lacold.themes)
     package = JSON.parse(outputs.find { |item| item.path == "vscode/package.json" }.content)
 
-    assert_equal 12, package.dig("contributes", "themes").size
+    assert_equal 10, package.dig("contributes", "themes").size
     assert_equal %w[vs vs-dark], package.dig("contributes", "themes").map { |item| item.fetch("uiTheme") }.uniq.sort
     assert_equal "aozy", package.fetch("publisher")
     assert_equal "images/lacold-wordmark-logo.png", package.fetch("icon")
@@ -181,18 +183,18 @@ class AdaptersTest < Minitest::Test
   def test_vim_and_neovim_share_the_compatible_adapter
     assert_same Lacold::Adapters.find("vim"), Lacold::Adapters.find("neovim")
     content = Lacold::Adapters.find("vim").render(Lacold.themes(colors: ["pink"], modes: [:dark])).first.content
-    assert_includes content, "let g:colors_name = 'lacold-pink-dark'"
+    assert_includes content, "let g:colors_name = 'lacold-air-pink-ink-dark'"
     assert_includes content, "set background=dark"
   end
 
   def test_complete_vim_family_follows_background
     themes = Lacold.themes(colors: ["blue"])
     output = Lacold::Adapters.find("vim").render(themes)
-      .find { |item| item.path == "vim/colors/lacold-blue.vim" }
+      .find { |item| item.path == "vim/colors/lacold-air.vim" }
 
     assert output
     assert_includes output.content, "if &background ==# 'light'"
-    assert_includes output.content, "let g:colors_name = 'lacold-blue'"
+    assert_includes output.content, "let g:colors_name = 'lacold-air'"
     assert_includes output.content, themes.find { |theme| theme.mode == :light }.bg
     assert_includes output.content, themes.find { |theme| theme.mode == :dark }.bg
     refute_match(/^set background=/, output.content)
@@ -201,7 +203,7 @@ class AdaptersTest < Minitest::Test
   def test_opencode_combines_authored_light_and_dark_values
     themes = Lacold.themes(colors: ["blue"])
     generated = JSON.parse(Lacold::Adapters.find("opencode").render(themes)
-      .find { |item| item.path == "opencode/lacold-blue.json" }.content)
+      .find { |item| item.path == "opencode/lacold-air.json" }.content)
     light = themes.find { |theme| theme.mode == :light }
     dark = themes.find { |theme| theme.mode == :dark }
 
@@ -213,7 +215,7 @@ class AdaptersTest < Minitest::Test
 
   def test_iterm2_combines_light_and_dark_profile_colors
     content = Lacold::Adapters.find("iterm2").render(Lacold.themes(colors: ["blue"]))
-      .find { |item| item.path == "iterm2/lacold-blue.itermcolors" }.content
+      .find { |item| item.path == "iterm2/lacold-air.itermcolors" }.content
 
     assert REXML::Document.new(content)
     assert_includes content, "<key>Background Color (Dark)</key>"
@@ -225,9 +227,9 @@ class AdaptersTest < Minitest::Test
     outputs = Lacold::Adapters.find("kitty").render(Lacold.themes(colors: ["blue"]))
     paths = outputs.map(&:path)
 
-    assert_includes paths, "kitty/auto/lacold-blue/dark-theme.auto.conf"
-    assert_includes paths, "kitty/auto/lacold-blue/light-theme.auto.conf"
-    assert_includes paths, "kitty/auto/lacold-blue/no-preference-theme.auto.conf"
+    assert_includes paths, "kitty/auto/lacold-air/dark-theme.auto.conf"
+    assert_includes paths, "kitty/auto/lacold-air/light-theme.auto.conf"
+    assert_includes paths, "kitty/auto/lacold-air/no-preference-theme.auto.conf"
   end
 
   def test_generated_vim_theme_uses_authored_palette_roles
@@ -244,17 +246,17 @@ class AdaptersTest < Minitest::Test
   def test_fish_generates_native_adaptive_theme_files
     themes = Lacold.themes(colors: ["blue"])
     outputs = Lacold::Adapters.find("fish").render(themes)
-    fish = outputs.find { |item| item.path == "fish/themes/lacold-blue.theme" }
+    fish = outputs.find { |item| item.path == "fish/themes/lacold-air.theme" }
     light = themes.find { |theme| theme.mode == :light }
     dark = themes.find { |theme| theme.mode == :dark }
 
     assert fish
-    assert_includes fish.content, "# name: 'Lacold Blue'"
+    assert_includes fish.content, "# name: 'Lacold Air'"
     assert_includes fish.content, "[light]\n# preferred_background: #{light.bg.delete_prefix("#")}"
     assert_includes fish.content, "[dark]\n# preferred_background: #{dark.bg.delete_prefix("#")}"
     assert_includes fish.content, "[unknown]\n# preferred_background: #{dark.bg.delete_prefix("#")}"
     assert_includes fish.content, "fish_color_error AA4949"
-    assert_includes fish.content, "fish_color_quote 417553"
+    assert_includes fish.content, "fish_color_quote 46484A"
     assert_match(/^fish_pager_color_selected_background --background=[0-9A-F]{6}$/, fish.content)
     refute_includes fish.content, "set -g"
   end
@@ -297,7 +299,7 @@ class AdaptersTest < Minitest::Test
     kitty = Lacold::Adapters.find("kitty").render([theme]).first.content
 
     assert_includes fish, "fish_color_error AA4949"
-    assert_includes fish, "fish_color_quote 417553"
+    assert_includes fish, "fish_color_quote 46484A"
     assert_includes kitty, "cursor #{theme.caret}"
     assert_includes kitty, "bell_border_color #9D5419"
     assert_includes kitty, "color1 #AA4949"

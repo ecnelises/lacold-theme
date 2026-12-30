@@ -34,7 +34,7 @@ module Lacold
           ["CursorLine", "NONE", theme.line, "NONE"],
           ["CursorColumn", "NONE", theme.line, "NONE"],
           ["ColorColumn", "NONE", theme.surface, "NONE"],
-          ["Visual", "NONE", theme.selection, "NONE"],
+          ["Visual", theme.selection_fg, theme.selection, "NONE"],
           ["VisualNOS", "NONE", theme.inactive_selection, "NONE"],
           ["Search", theme.fg, theme.yellow_wash, "NONE"],
           ["CurSearch", theme.fg, theme.yellow_wash, "bold"],
@@ -53,7 +53,7 @@ module Lacold
           ["Pmenu", theme.secondary, theme.surface, "NONE"],
           ["PmenuSel", theme.fg, theme.selection, "bold"],
           ["PmenuKind", theme.accent_secondary, theme.surface, "NONE"],
-          ["PmenuKindSel", theme.primary, theme.selection, "bold"],
+          ["PmenuKindSel", theme.selection_fg, theme.selection, "bold"],
           ["PmenuSbar", "NONE", theme.raised, "NONE"],
           ["PmenuThumb", "NONE", theme.faint, "NONE"],
           ["WildMenu", theme.fg, theme.selection, "bold"],
@@ -85,7 +85,9 @@ module Lacold
           ["Tag", theme.syntax_color(:tag, theme.secondary), "NONE", "NONE"],
           ["Identifier", theme.fg, "NONE", "NONE"],
           ["Function", theme.syntax_color(:function, theme.fg), "NONE", "NONE"],
-          ["Statement", theme.syntax_color(:keyword, theme.primary), "NONE", "NONE"],
+          ["Statement", theme.syntax.fetch(:keyword), "NONE", theme.bold_structure? ? "bold" : "NONE"],
+          ["LacoldParameter", theme.syntax.fetch(:parameter), "NONE", "italic"],
+          ["LacoldDefinition", theme.syntax.fetch(:definition), "NONE", theme.bold_structure? ? "bold" : "NONE"],
           ["Operator", theme.syntax_color(:operator, theme.secondary), "NONE", "NONE"],
           ["PreProc", theme.syntax_color(:preprocessor, theme.accent_secondary), "NONE", "NONE"],
           ["Type", theme.syntax_color(:type, theme.accent_secondary), "NONE", "NONE"],
@@ -123,7 +125,23 @@ module Lacold
           "diffChanged" => "DiffChange", "diffRemoved" => "DiffDelete",
           "GitGutterAdd" => "DiffAdd", "GitGutterChange" => "DiffChange",
           "GitGutterDelete" => "DiffDelete"
-        }.map { |from, to| "highlight! link #{from} #{to}" }.join("\n")
+        }.map { |from, to| "highlight! link #{from} #{to}" }.join("\n") + <<~VIM
+
+          if has('nvim-0.8')
+            highlight! link @variable.parameter LacoldParameter
+            highlight! link @parameter LacoldParameter
+            highlight! link @lsp.type.parameter LacoldParameter
+            highlight! link @lsp.typemod.function.declaration LacoldDefinition
+            highlight! link @lsp.typemod.method.declaration LacoldDefinition
+            highlight! link @lsp.typemod.function.definition LacoldDefinition
+            highlight! link @lsp.typemod.method.definition LacoldDefinition
+            highlight! link @function.call Function
+            highlight! link @function.method.call Function
+            highlight! link @variable.member Identifier
+            highlight! link @module Identifier
+            highlight! link @function.macro PreProc
+          endif
+        VIM
       end
 
       def adaptive_vim_theme(light, dark)

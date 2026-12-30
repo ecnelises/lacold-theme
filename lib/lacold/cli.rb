@@ -7,7 +7,7 @@ module Lacold
     class << self
       def run(arguments, out: $stdout, err: $stderr)
         new(arguments, out: out, err: err).run
-      rescue Error, OptionParser::ParseError => error
+      rescue Error, OptionParser::ParseError, SystemCallError => error
         err.puts "lacold: #{error.message}"
         1
       end
@@ -37,7 +37,7 @@ module Lacold
 
     def build
       parse_common!(output: "dist", targets: true)
-      themes = selected_themes
+      themes = Request.new(@filters).themes
       adapters = selected_adapters
       manifest = Builder.new(output_root: @options[:output], adapters: adapters, themes: themes).build
       @out.puts "Generated #{manifest.fetch('files').size} files for #{themes.size} themes in #{@options[:output]}"
@@ -46,51 +46,46 @@ module Lacold
 
     def site
       parse_common!(output: "_site", targets: false)
-      themes = selected_themes
+      themes = Lacold.themes(all: true)
       SiteBuilder.new(output_root: @options[:output], themes: themes).build
-      @out.puts "Built Lacold demo in #{@options[:output]}"
+      @out.puts "Built Lacold Composer in #{@options[:output]}"
       0
     end
 
     def check
       raise OptionParser::InvalidOption, @arguments.join(" ") unless @arguments.empty?
       Validator.new.validate!
-      @out.puts "Validated #{Lacold.themes.size} themes and #{Adapters.all.size} targets"
+      @out.puts "Validated #{Lacold.themes.size} presets/modes, #{Catalog::ALL.size * 2} combinations and #{Adapters.all.size} targets"
       0
     end
 
     def list
       raise OptionParser::InvalidOption, @arguments.join(" ") unless @arguments.empty?
-      @out.puts "Backgrounds: #{Lacold.backgrounds.join(', ')}"
-      @out.puts "Colors: #{Lacold.colors.join(', ')}"
-      @out.puts "Modes: #{Lacold.modes.join(', ')}"
+      @out.puts Catalog.describe
+      @out.puts "Default build: 10 variants. --all: 108 variants. Adaptive targets combine pairs."
       @out.puts "Targets: #{Adapters.ids.join(', ')}"
       0
     end
 
     def parse_common!(output:, targets:)
       @options[:output] = output
+      @filters = {}
       parser = OptionParser.new do |options|
-        options.on("-o", "--output DIRECTORY", "Output directory") { |value| @options[:output] = value }
-        options.on("--color NAMES", "Comma-separated colors") { |value| @options[:colors] = split(value) }
-        options.on("--mode NAMES", "Comma-separated modes") { |value| @options[:modes] = split(value).map(&:to_sym) }
+        options.on("-o", "--output DIRECTORY") do |value|
+          raise Error, "empty output directory" if value.strip.empty?
+          @options[:output] = value
+        end
         if targets
-          options.on("--target NAMES", "Comma-separated targets") { |value| @options[:targets] = split(value) }
+          Request.options(options, @filters)
+          options.on("--all") { @filters["all"] = true }
+          options.on("--target NAMES") do |value|
+            raise Error, "duplicate --target" if @options[:targets]
+            @options[:targets] = Request.csv(value)
+          end
         end
       end
       parser.parse!(@arguments)
       raise OptionParser::InvalidOption, @arguments.join(" ") unless @arguments.empty?
-    end
-
-    def split(value)
-      value.split(",").map(&:strip).reject(&:empty?)
-    end
-
-    def selected_themes
-      Lacold.themes(
-        colors: @options[:colors] || Lacold.colors,
-        modes: @options[:modes] || Lacold.modes
-      )
     end
 
     def selected_adapters
@@ -105,11 +100,17 @@ module Lacold
 
         Usage:
           bin/lacold list
-          bin/lacold build [--target NAMES] [--color NAMES] [--mode NAMES]
-                           [--output DIR]
-          bin/lacold site [--color NAMES] [--mode NAMES] [--output DIR]
+          bin/lacold build [--preset NAME | --profile NAME --config FILE]
+                           [--background NAME] [--accent NAME] [--syntax NAME]
+                           [--mode NAMES] [--target NAMES] [--output DIR]
+          bin/lacold build [--all | --color NAMES] [--mode NAMES] [--target NAMES] [--output DIR]
+          bin/lacold site [--output DIR]
           bin/lacold check
           bin/lacold version
+
+        #{Catalog.describe.strip}
+        Default: five preset pairs. --all builds 54 pairs. NAMES accepts comma lists.
+        For managed installs, source lacold.fish, lacold.bash or lacold.zsh and run lacold help.
       HELP
     end
   end

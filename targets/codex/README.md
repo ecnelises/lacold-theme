@@ -1,9 +1,11 @@
 # Lacold for Codex CLI
 
+Copy the .tmTheme file to `$CODEX_HOME/themes/` and merge the matching TOML snippet into your Codex configuration.
+
 Generate a Codex theme directly:
 
 ```sh
-bin/lacold build --target codex --color blue --mode dark
+bin/lacold build --target codex --preset air --mode dark
 ```
 
 Copy the desired file from `dist/codex/themes/` to
@@ -13,7 +15,7 @@ snippet from `dist/codex/config/` into `$CODEX_HOME/config.toml` (normally
 
 ```toml
 [tui]
-theme = "lacold-blue-dark"
+theme = "lacold-air-dark"
 ```
 
 The theme name is the `.tmTheme` filename without its extension. Pair it with

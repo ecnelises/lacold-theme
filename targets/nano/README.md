@@ -1,4 +1,5 @@
 # Lacold for GNU nano
 
-Add `include /path/to/lacold-blue-dark.nanorc` to `~/.nanorc`. Lacold themes
-nano's interface while preserving your existing language syntax rules.
+Include the downloaded .nanorc file from `~/.nanorc`. Nano keeps your existing syntax rules.
+
+For example, add `include /path/to/lacold-air-dark.nanorc`.
