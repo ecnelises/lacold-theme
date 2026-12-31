@@ -16,8 +16,8 @@ without Ruby, a plugin service or a particular font.
 
 ![Pure, Air, Paper, Sage and Rainbow. Light on the left, Dark on the right.](assets/screenshots/presets.png)
 
-In Rainbow, `keepLowest` and `sort` are green. The methods `begin`, `end` and
-`resize` use the foreground. Each preview uses IBM Plex Mono with italic
+In Rainbow, `keepLowest` and `sort` are yellow-green. The methods `begin`, `end`
+and `resize` use a cooler leaf green. Each preview uses IBM Plex Mono with italic
 parameters and comments.
 [Rainbow Light and Dark](assets/screenshots/rainbow.png) ·
 [Paper Dark and Sage Dark](assets/screenshots/paper-sage-dark.png) ·
@@ -94,8 +94,8 @@ reads a file only when you select a named profile.
 - **Syntax** chooses pure, ink or rainbow. Pure uses weight and luminance.
   Ink emphasizes keywords, types and macros. Rainbow separates keywords,
   types, functions, parameters, strings, numbers and macros into seven hues.
-  Ordinary names, properties, namespaces and method calls keep the foreground
-  color when the language distinguishes them.
+  Method calls use a second shade of green when the language distinguishes
+  them. Ordinary names, properties and namespaces keep the foreground color.
 
 Only Air + None + Pure makes all Lacold roles grayscale, including ANSI,
 diffs and diagnostics. Other Pure syntax combinations keep the paper and UI
@@ -106,8 +106,8 @@ depend on the scopes a host exposes and on your font. Generic calls stay upright
 ### How editors color calls
 
 In `std::sort(scores.begin(), scores.end())`, Rainbow colors the free function
-`sort` green. The punctuation and parentheses already mark the member calls.
-Definitions and declarations keep their definition style, including methods.
+`sort` yellow-green and the member calls `begin` and `end` leaf green.
+Function and method declarations and definitions use yellow-green.
 
 | Editor or format | What the theme can distinguish |
 | --- | --- |
@@ -121,8 +121,8 @@ Definitions and declarations keep their definition style, including methods.
 | Xcode, Kate, Gedit, CotEditor and OpenCode | A shared function or command style stays green in Rainbow. |
 | DrRacket | Scheme symbols share one foreground color. |
 
-A language that reports every method with one classification uses the
-foreground for both calls and definitions. Callable objects such as
+A language that reports every method with one classification uses leaf
+green for both calls and definitions. Callable objects such as
 `std::ranges::sort` can arrive as variables. The theme respects that
 classification. Composer illustrates typical cases without a language server.
 

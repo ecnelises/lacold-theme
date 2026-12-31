@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.3.2
+
+- Rainbow brings green back to method calls. In `std::sort(scores.begin(), scores.end())`, `sort` stays yellow-green while `begin` and `end` use a cooler leaf green. Editors with one shared function style keep a single green.
+- [Preview Rainbow](https://aozy.app/lacold/composer/?b=rainbow) in Light and Dark. Update the VS Code extension or reimport your theme to see the change.
+
 ## 0.3.1
 
 - Rainbow keeps definitions and free calls such as `std::sort` green. Member calls such as `scores.begin()` use the foreground when the language distinguishes them. The seven colors and italic parameters are unchanged.

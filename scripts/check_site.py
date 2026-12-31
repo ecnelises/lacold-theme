@@ -10,9 +10,11 @@ by_name = {t["name"]: t for t in catalog["themes"]}
 assert len(by_name) == 108
 for theme in by_name.values():
     syntax = theme["syntax"]
-    assert syntax["method"] == theme["neutrals"]["fg"]
     if theme["syntax_profile"] == "rainbow":
         assert syntax["definition"] == syntax["function"] == theme["spectrum"]["green"]
+        assert syntax["method"] not in (syntax["function"], theme["neutrals"]["fg"])
+    else:
+        assert syntax["method"] == theme["neutrals"]["fg"]
 keys = {t[key] for t in catalog["themes"] for key in ("id", "family_id")}
 assert len(keys) == 162
 paths = set()

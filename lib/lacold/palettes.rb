@@ -119,6 +119,8 @@ module Lacold
       light: %w[#C51459 #B44909 #896100 #477500 #006E83 #365DA8 #7741BF],
       dark: %w[#F0719A #E982A1 #DCC477 #A7CC69 #70C9D8 #86AEED #B89BE8]
     }.freeze
+    # A cooler green keeps method chains distinct from lime free calls and plain properties.
+    RAINBOW_METHOD = {light: "#1F7329", dark: "#8AC990"}.freeze
     SEMANTICS = {light: SEMANTIC_LIGHT, dark: SEMANTIC_DARK}.freeze
 
     module_function
@@ -131,7 +133,7 @@ module Lacold
       ui = accent(paper, mode, name, ink).merge(overrides.fetch(:accent, {}))
       feedback = semantics(paper, mode, ink).merge(overrides.fetch(:semantics, {}))
       spectrum = profile == "rainbow" ? rainbow(mode, ink).merge(overrides.fetch(:spectrum, {})) : {}
-      syntax = syntax_colors(profile, ink, ui, spectrum, strict).merge(overrides.fetch(:syntax, {}))
+      syntax = syntax_colors(profile, mode, ink, ui, spectrum, strict).merge(overrides.fetch(:syntax, {}))
       Theme.new(tuple: tuple, mode: mode, neutrals: ink, accent: ui,
                 semantics: feedback, spectrum: spectrum, syntax: syntax)
     end
@@ -194,9 +196,10 @@ module Lacold
         .merge(ink: ink[:fg], gray: Color.readable(ink[:secondary], ink[:bg]))
     end
 
-    def syntax_colors(profile, ink, ui, spectrum, strict)
+    def syntax_colors(profile, mode, ink, ui, spectrum, strict)
       fg, bg = ink.values_at(:fg, :bg)
       gray = Color.readable(ink[:secondary], bg)
+      method_color = fg
       case profile
       when "pure"
         keyword = type = macro = definition = strict ? ui[:strong] : Color.mix(fg, mode_endpoint(bg), 0.38)
@@ -209,11 +212,12 @@ module Lacold
       when "rainbow"
         keyword, parameter, string, function, type, macro, number = spectrum.values_at(:red, :orange, :yellow, :green, :cyan, :blue, :violet)
         definition = function
+        method_color = Color.readable(RAINBOW_METHOD.fetch(mode), bg)
         fg, gray = spectrum.values_at(:ink, :gray)
       end
       {
         keyword: keyword, type: type, builtin: type, function: function, definition: definition,
-        method: fg,
+        method: method_color,
         parameter: parameter, string: string, regexp: string, constant: number, number: number,
         label: fg, symbol: fg, tag: keyword, attribute: macro, decorator: macro, macro: macro,
         preprocessor: macro, property: fg, escape: macro, variable: fg, namespace: fg,

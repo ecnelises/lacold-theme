@@ -55,7 +55,7 @@ class PaletteTest < Minitest::Test
       assert_equal %i[red orange yellow green cyan blue violet ink gray], rainbow.spectrum.keys
       assert_equal rainbow.spectrum.values, rainbow.syntax.values_at(:keyword,:parameter,:string,:function,:type,:macro,:number,:variable,:operator)
       assert_equal rainbow.fg, rainbow.syntax[:property]
-      assert_equal rainbow.fg, rainbow.syntax.fetch(:method)
+      assert_equal(mode == :light ? "#1F7329" : "#8AC990", rainbow.syntax.fetch(:method))
       assert_equal rainbow.syntax.fetch(:function), rainbow.syntax.fetch(:definition)
       assert_equal rainbow.fg, rainbow.syntax[:namespace]
       assert_equal rainbow.fg, rainbow.caret

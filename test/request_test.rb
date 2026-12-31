@@ -67,7 +67,7 @@ class RequestTest < Minitest::Test
       assert_equal true, semantic.dig("parameter", "italic")
       assert_equal theme.syntax[:parameter], semantic.dig("parameter", "foreground")
       assert_equal theme.syntax[:function], semantic["function"]
-      assert_equal theme.fg, semantic["method"]
+      assert_equal theme.syntax[:method], semantic["method"]
       assert_equal theme.syntax[:function], semantic["templateFunction"]
       %w[method.definition method.declaration templateFunction.definition templateFunction.declaration].each do |name|
         assert_equal semantic["function.declaration"], semantic.fetch(name)
