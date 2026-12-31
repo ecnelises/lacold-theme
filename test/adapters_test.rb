@@ -275,7 +275,7 @@ class AdaptersTest < Minitest::Test
     assert_equal theme.selection, generated.dig("selection", "color")
     assert_equal false, generated.dig("selection", "usesSystemSetting")
     assert_equal theme.syntax.fetch(:function), generated.dig("commands", "color")
-    assert_equal theme.syntax.fetch(:constant), generated.dig("characters", "color")
+    assert_equal theme.syntax.fetch(:string), generated.dig("characters", "color")
     assert_equal theme.syntax.fetch(:constant), generated.dig("values", "color")
     assert_equal theme.syntax.fetch(:variable), generated.dig("variables", "color")
     assert_equal "https://github.com/ecnelises/lacold-theme", generated.dig("metadata", "distributionURL")

@@ -67,7 +67,11 @@ class RequestTest < Minitest::Test
       assert_equal true, semantic.dig("parameter", "italic")
       assert_equal theme.syntax[:parameter], semantic.dig("parameter", "foreground")
       assert_equal theme.syntax[:function], semantic["function"]
-      assert_equal theme.syntax[:function], semantic["method"]
+      assert_equal theme.fg, semantic["method"]
+      assert_equal theme.syntax[:function], semantic["templateFunction"]
+      %w[method.definition method.declaration templateFunction.definition templateFunction.declaration].each do |name|
+        assert_equal semantic["function.declaration"], semantic.fetch(name)
+      end
       assert_equal true, semantic.dig("function.declaration", "bold") if theme.bold_structure?
       parameter = data["tokenColors"].find { |entry| entry["scope"].include?("variable.parameter") }
       assert_equal "italic", parameter.dig("settings", "fontStyle")

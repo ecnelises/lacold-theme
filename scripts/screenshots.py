@@ -29,7 +29,7 @@ with sync_playwright() as playwright:
     gallery = page.locator("#gallery")
     assert gallery.locator(".code").evaluate_all("(els) => els.every(e=>e.scrollWidth<=e.clientWidth && e.scrollHeight<=e.clientHeight)")
     gallery.screenshot(path=output / "presets.png")
-    for name, indices in [("pure", [0, 1]), ("paper-sage-dark", [5, 7])]:
+    for name, indices in [("pure", [0, 1]), ("paper-sage-dark", [5, 7]), ("rainbow", [8, 9])]:
         gallery.evaluate("(el, keep) => [...el.children].forEach((c,i) => c.hidden=!keep.includes(i))", indices)
         gallery.screenshot(path=output / (name + ".png"))
     browser.close()

@@ -85,6 +85,7 @@ module Lacold
           ["Tag", theme.syntax_color(:tag, theme.secondary), "NONE", "NONE"],
           ["Identifier", theme.fg, "NONE", "NONE"],
           ["Function", theme.syntax_color(:function, theme.fg), "NONE", "NONE"],
+          ["LacoldMethod", theme.syntax.fetch(:method), "NONE", "NONE"],
           ["Statement", theme.syntax.fetch(:keyword), "NONE", theme.bold_structure? ? "bold" : "NONE"],
           ["LacoldParameter", theme.syntax.fetch(:parameter), "NONE", "italic"],
           ["LacoldDefinition", theme.syntax.fetch(:definition), "NONE", theme.bold_structure? ? "bold" : "NONE"],
@@ -131,15 +132,31 @@ module Lacold
             highlight! link @variable.parameter LacoldParameter
             highlight! link @parameter LacoldParameter
             highlight! link @lsp.type.parameter LacoldParameter
+            highlight! link @lsp.type.function Function
+            highlight! link @lsp.type.method LacoldMethod
+            highlight! link @lsp.type.macro PreProc
+            highlight! link @lsp.type.property Identifier
+            highlight! link @lsp.type.namespace Identifier
+            highlight! link @lsp.type.enumMember Constant
             highlight! link @lsp.typemod.function.declaration LacoldDefinition
             highlight! link @lsp.typemod.method.declaration LacoldDefinition
             highlight! link @lsp.typemod.function.definition LacoldDefinition
             highlight! link @lsp.typemod.method.definition LacoldDefinition
+            highlight! link @function LacoldDefinition
             highlight! link @function.call Function
-            highlight! link @function.method.call Function
+            highlight! link @function.builtin Function
+            highlight! link @function.method LacoldDefinition
+            highlight! link @function.method.call LacoldMethod
+            highlight! link @method LacoldDefinition
+            highlight! link @method.call LacoldMethod
             highlight! link @variable.member Identifier
             highlight! link @module Identifier
             highlight! link @function.macro PreProc
+            highlight! link @property Identifier
+            highlight! link @namespace Identifier
+            highlight! link @attribute PreProc
+            highlight! link @string.escape PreProc
+            highlight! link @punctuation Operator
           endif
         VIM
       end

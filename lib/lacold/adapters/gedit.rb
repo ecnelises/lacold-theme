@@ -40,7 +40,12 @@ module Lacold
             <style name="def:comment" foreground="muted" italic="true"/>
             <style name="def:keyword" foreground="#{theme.syntax_color(:keyword, theme.primary)}" bold="#{theme.bold_structure?}"/>
             <style name="def:type" foreground="#{theme.syntax_color(:type, theme.accent_secondary)}"/>
+            <style name="def:identifier" foreground="#{theme.syntax.fetch(:variable)}"/>
+            <style name="def:builtin" foreground="#{theme.syntax.fetch(:builtin)}"/>
+            <style name="def:operator" foreground="#{theme.syntax.fetch(:operator)}"/>
             <style name="def:function" foreground="#{theme.syntax_color(:function, theme.fg)}"/>
+            <style name="def:character" foreground="#{theme.syntax.fetch(:string)}"/>
+            <style name="def:special-char" foreground="#{theme.syntax.fetch(:escape)}"/>
             <style name="def:string" foreground="#{theme.syntax_color(:string, theme.fg)}"/>
             <style name="def:number" foreground="#{theme.syntax_color(:number, theme.accent_secondary)}"/>
             <style name="def:constant" foreground="#{theme.syntax_color(:constant, theme.fg)}"/>

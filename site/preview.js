@@ -1,15 +1,15 @@
 export const samples = {
-  "C++": ["Fold.cpp", `// Fold x + 0 without changing its type.
-Value *foldAdd(Value *lhs, Value *rhs) {
-  auto *c = dyn_cast<ConstantInt>(rhs);
-  if (!c || c->getBitWidth() != 32)
-    return nullptr;
+  "C++": ["Scores.cpp", `// Keep the lowest scores in order.
+void keepLowest(std::vector<int>& scores) {
+  const auto limit = 32;
+  if (scores.empty())
+    return;
 
-  if (c->isZero()) {
-    LLVM_DEBUG(dbgs() << "fold: add zero");
-    return lhs;
+  std::sort(scores.begin(), scores.end());
+  if (scores.size() > limit) {
+    scores.resize(limit);
+    LOG_DEBUG("trimmed scores");
   }
-  return nullptr;
 }`],
   Ruby: ["fold.rb", `# Fold only additive identities.
 class Simplifier
@@ -60,36 +60,47 @@ export function node(tag, text, cls) {
   return el;
 }
 
-// Illustrative lexical scopes only. Pasted text never enters markup, attributes
-// or storage. Keep matches linear, even for a long line of unclosed quotes.
-const chunks = /\/\/.*|;;.*|#[^!]*$|"(?:[^"\\]|\\.)*"|\b\d+\b|[\w]+|\s+|->|!=|\|\||=>|<<|./gu;
-const keywords = new Set("if else return auto nullptr class def end unless nil fn match let mut const define cond and true false while for public private import use struct enum".split(" "));
-function scope(token, rest, before, language) {
-  if (/^\s/.test(token)) return "";
+// This is a lexical preview. Keep pasted text out of markup, storage and URLs.
+const chunks = /\/\/.*|;;.*|#[^!]*$|"(?:[^"\\]|\\.)*"|\b\d+\b|\w+|\s+|->|::|&\.|\?\.|!=|\|\||=>|<<|./gu;
+const keywords = new Set("if else return auto nullptr class def end unless nil fn match let mut const define cond and true false while for public private import use struct enum void".split(" "));
+const members = new Set([".", "->", "&.", "?."]);
+const types = new Set(["int", "float", "double", "char", "bool", "i32", "u32", "usize", "vector", "string", "size_t"]);
+
+function scope(words, i, language, params) {
+  const token = words[i], prev = words[i-1], next = words[i+1];
   if (/^(\/\/|;;|#)/.test(token)) return "comment";
   if (token.startsWith('"')) return "string";
   if (/^\d/.test(token)) return "number";
-  if (keywords.has(token)) return "keyword";
-  if (/^(lhs|rhs)$/.test(token)) return "parameter";
-  if (/^[A-Z_]{2,}$/.test(token) || rest.startsWith("!(")) return "macro";
-  if (/^[A-Z]|^i32$/.test(token)) return "type";
-  if (/^\w/.test(token)) {
-    if (/^(foldAdd|fold_add)$/.test(token) && /(Value \*|def |fn )$/.test(before)) return "definition";
-    if (/^[(<]/.test(rest) || language === "Scheme" && before.endsWith("(")) return "function";
-    return "variable";
+  if (!/^\w/.test(token)) return "operator";
+  // Include template calls and Ruby predicates. A comparison like x < 1 is not a call.
+  const call = next === "(" || next === "<" && words[i+3] === ">" && words[i+4] === "(";
+  // A member can share its name with another language's keyword, e.g. v.end().
+  if (members.has(prev)) {
+    if (language === "Ruby" || call || next === "::" && words[i+2] === "<") return "method";
+    return "property";
   }
-  return "operator";
+  if (keywords.has(token)) return "keyword";
+  if (language === "Scheme" && prev === "(") return words[i-2] === "define" ? "definition" : "function";
+  if (next === "::") return "namespace";
+  const result = prev === "::" ? words[i-3] : prev === "*" ? words[i-2] : prev;
+  if (prev === "fn" || prev === "def" || call && (result === "void" || types.has(result) ||
+      /^[A-Z]/.test(result))) return "definition";
+  if (/^[A-Z_]{2,}$/.test(token) || next === "!" && words[i+2] === "(") return "macro";
+  if (types.has(token) || /^[A-Z]/.test(token)) return "type";
+  if (call) return "function";
+  return params.has(token) ? "parameter" : "variable";
 }
-function tokens(line, language) {
+
+export function tokens(line, language, params = new Set()) {
   if (language === "Markdown") {
     if (/^#/.test(line)) return [[line, "keyword"]];
     return line.split(/(\*[^*]+\*|`[^`]+`|\[[^\]]+\]\([^)]+\))/).map(part =>
       [part, ({"*":"parameter", "`":"string", "[":"link"})[part[0]] || "variable"]);
   }
-  return Array.from(line.matchAll(chunks), match => {
-    const token = match[0], i = match.index;
-    return [token, scope(token, line.slice(i + token.length, i + token.length + 2), line.slice(Math.max(0, i - 8), i), language)];
-  });
+  const parts = line.match(chunks) ?? [];
+  const words = parts.filter(part => !/^\s/.test(part));
+  let i = 0;
+  return parts.map(part => [part, /^\s/.test(part) ? "" : scope(words, i++, language, params)]);
 }
 
 export function preview(theme, {language, personal, compact, onLanguage, selection, onSelect}) {
@@ -120,6 +131,7 @@ export function preview(theme, {language, personal, compact, onLanguage, selecti
   const code = node("div", null, "code");
   code.tabIndex = 0;
   code.setAttribute("aria-label", theme.name + " code");
+  const params = new Set(personal !== null ? [] : language === "C++" ? ["scores"] : ["lhs", "rhs"]);
   const lines = (personal ?? example).split("\n");
   lines.forEach((line, i) => {
     const row = node("div", null, "line");
@@ -128,12 +140,12 @@ export function preview(theme, {language, personal, compact, onLanguage, selecti
     if (demo && i === 6) row.classList.add("current");
     if (demo && [4,7,8].includes(i)) row.classList.add(i === 4 ? "removed" : "added");
     const content = node("span");
-    for (const [text, role] of tokens(line, language)) {
+    for (const [text, role] of tokens(line, language, params)) {
       if (!role) { content.append(text); continue; }
       const part = node("span", text, role);
       part.style.color = role === "comment" ? n.muted : syntax[role];
       if (theme.bold_structure && ["keyword","definition"].includes(role)) part.style.fontWeight = "bold";
-      if (demo && text === "LLVM_DEBUG") part.classList.add("diagnostic");
+      if (demo && text === "LOG_DEBUG") part.classList.add("diagnostic");
       content.append(part);
     }
     if (demo && i === 6) content.append(node("i", null, "caret"));

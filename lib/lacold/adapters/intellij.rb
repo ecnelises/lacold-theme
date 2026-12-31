@@ -26,19 +26,30 @@ module Lacold
       end
 
       def intellij_theme(theme)
+        bold = theme.bold_structure? ? 1 : 0
         attrs = [
           attribute("TEXT", foreground: theme.fg, background: theme.bg),
-          attribute("DEFAULT_KEYWORD", foreground: theme.syntax_color(:keyword, theme.primary), font_type: 1),
+          attribute("DEFAULT_KEYWORD", foreground: theme.syntax.fetch(:keyword), font_type: bold),
           attribute("DEFAULT_STRING", foreground: theme.syntax_color(:string, theme.fg)),
           attribute("DEFAULT_NUMBER", foreground: theme.syntax_color(:number, theme.accent_secondary)),
           attribute("DEFAULT_CONSTANT", foreground: theme.syntax_color(:constant, theme.fg)),
-          attribute("DEFAULT_FUNCTION_DECLARATION", foreground: theme.syntax.fetch(:definition), font_type: 1),
+          attribute("DEFAULT_FUNCTION_DECLARATION", foreground: theme.syntax.fetch(:definition), font_type: bold),
           attribute("DEFAULT_FUNCTION_CALL", foreground: theme.syntax.fetch(:function)),
+          attribute("DEFAULT_INSTANCE_METHOD", foreground: theme.syntax.fetch(:method)),
+          attribute("DEFAULT_STATIC_METHOD", foreground: theme.syntax.fetch(:method)),
+          attribute("METHOD_CALL_ATTRIBUTES", foreground: theme.syntax.fetch(:method)),
+          attribute("METHOD_DECLARATION_ATTRIBUTES", foreground: theme.syntax.fetch(:definition), font_type: bold),
           attribute("DEFAULT_PARAMETER", foreground: theme.syntax.fetch(:parameter), font_type: 2),
           attribute("DEFAULT_OPERATION_SIGN", foreground: theme.syntax.fetch(:operator)),
+          *%w[BRACES PARENTHS BRACKETS DOT COMMA SEMICOLON].map do |suffix|
+            attribute("DEFAULT_#{suffix}", foreground: theme.syntax.fetch(:punctuation))
+          end,
           attribute("DEFAULT_INSTANCE_FIELD", foreground: theme.syntax_color(:property, theme.fg)),
           attribute("DEFAULT_STATIC_FIELD", foreground: theme.syntax_color(:property, theme.fg)),
           attribute("DEFAULT_CLASS_NAME", foreground: theme.syntax_color(:type, theme.accent_secondary)),
+          attribute("DEFAULT_CLASS_REFERENCE", foreground: theme.syntax.fetch(:type)),
+          attribute("DEFAULT_INTERFACE_NAME", foreground: theme.syntax.fetch(:type)),
+          attribute("DEFAULT_VALID_STRING_ESCAPE", foreground: theme.syntax.fetch(:escape)),
           attribute("DEFAULT_METADATA", foreground: theme.syntax_color(:attribute, theme.accent_secondary)),
           attribute("DEFAULT_IDENTIFIER", foreground: theme.fg),
           attribute("DEFAULT_LINE_COMMENT", foreground: theme.muted, font_type: 2),

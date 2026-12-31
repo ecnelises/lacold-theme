@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.1
+
+- Rainbow keeps definitions and free calls such as `std::sort` green. Member calls such as `scores.begin()` use the foreground when the language distinguishes them. The seven colors and italic parameters are unchanged.
+- Aligned semantic tokens, grammar scopes and editor-specific styles. Some languages share a single style for all calls or all methods.
+- Updated the [Composer](https://aozy.app/lacold/composer/?b=rainbow) preview, downloads and screenshots with a C++ example. Reimport your theme or update the VS Code extension to see the changes.
+
 ## 0.3.0
 
 - Choose Pure, Air, Paper, Sage or Rainbow in Light and Dark across 27 targets.

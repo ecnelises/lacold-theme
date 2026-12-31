@@ -21,9 +21,22 @@ module Lacold
           "keyword" => {"color" => theme.syntax_color(:keyword, theme.primary)},
           "type" => {"color" => theme.syntax_color(:type, theme.accent_secondary)},
           "function" => {"color" => theme.syntax.fetch(:function)},
+          "function.call" => {"color" => theme.syntax.fetch(:function)},
+          "function.builtin" => {"color" => theme.syntax.fetch(:function)},
+          "function.method" => {"color" => theme.syntax.fetch(:method)},
+          "function.method.call" => {"color" => theme.syntax.fetch(:method)},
           "variable.parameter" => {"color" => theme.syntax.fetch(:parameter), "font_style" => "italic"},
-          "namespace" => {"color" => theme.fg},
+          "namespace" => {"color" => theme.syntax.fetch(:namespace)},
+          "module" => {"color" => theme.syntax.fetch(:namespace)},
           "function.macro" => {"color" => theme.syntax.fetch(:macro)},
+          "function.special" => {"color" => theme.syntax.fetch(:macro)},
+          "function.decorator" => {"color" => theme.syntax.fetch(:decorator)},
+          "constant.macro" => {"color" => theme.syntax.fetch(:macro)},
+          "preproc" => {"color" => theme.syntax.fetch(:preprocessor)},
+          "variant" => {"color" => theme.syntax.fetch(:constant)},
+          "boolean" => {"color" => theme.syntax.fetch(:constant)},
+          "string.escape" => {"color" => theme.syntax.fetch(:escape)},
+          "string.regex" => {"color" => theme.syntax.fetch(:regexp)},
           "string" => {"color" => theme.syntax_color(:string, theme.fg)},
           "number" => {"color" => theme.syntax_color(:number, theme.accent_secondary)},
           "constant" => {"color" => theme.syntax_color(:constant, theme.fg)},
@@ -35,6 +48,10 @@ module Lacold
           "link_uri" => {"color" => theme.syntax_color(:link, theme.primary)}
         }
         syntax["keyword"]["font_weight"] = 700 if theme.bold_structure?
+        %w[function.definition function.method.definition function.method.constructor].each do |scope|
+          syntax[scope] = {"color" => theme.syntax.fetch(:definition)}
+          syntax[scope]["font_weight"] = 700 if theme.bold_structure?
+        end
         style = {
           "border" => theme.border, "border.variant" => theme.line,
           "border.focused" => theme.primary, "border.selected" => theme.primary,

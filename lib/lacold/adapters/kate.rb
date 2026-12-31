@@ -30,7 +30,8 @@ module Lacold
                        when "Attribute", "Annotation" then theme.syntax_color(:attribute, theme.primary)
                        when "DataType", "BuiltIn", "Extension" then theme.syntax_color(:type, theme.accent_secondary)
                        when "Function" then theme.syntax_color(:function, theme.fg)
-                       when "Char", "SpecialChar", "String", "VerbatimString", "SpecialString" then theme.syntax_color(:string, theme.fg)
+                       when "Char", "String", "VerbatimString", "SpecialString" then theme.syntax.fetch(:string)
+                       when "SpecialChar" then theme.syntax.fetch(:escape)
                        when "DecVal", "BaseN", "Float" then theme.syntax_color(:number, theme.accent_secondary)
                        when "Constant" then theme.syntax_color(:constant, theme.fg)
                        when "Operator" then theme.syntax_color(:operator, theme.fg)
@@ -39,7 +40,7 @@ module Lacold
                        else theme.fg
                        end
           style = {"text-color" => foreground, "selected-text-color" => theme.fg}
-          style["bold"] = true if %w[Keyword ControlFlow Alert].include?(name)
+          style["bold"] = true if name == "Alert" || (theme.bold_structure? && %w[Keyword ControlFlow Import].include?(name))
           style["italic"] = true if %w[Comment Documentation].include?(name)
           style["underline"] = true if name == "Error"
           style["background-color"] = theme.wash if %w[RegionMarker Alert].include?(name)

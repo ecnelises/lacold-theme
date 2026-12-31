@@ -14,3 +14,16 @@ same preset through multiple extensions.
 
 Enable semantic highlighting for italic parameters and distinct definitions.
 Languages without semantic tokens use the grammar's TextMate scopes.
+
+## Rainbow calls
+
+In `std::sort(scores.begin(), scores.end())`, look for a green `sort` and
+foreground-colored `begin` and `end`. Function and method declarations keep
+the definition style when the language marks them as declarations or
+definitions. A provider that only reports `method` uses the foreground for
+both. A callable object such as `std::ranges::sort` may be a variable.
+
+To check a particular name, place the caret on it and run **Developer:
+Inspect Editor Tokens and Scopes**. Compare the semantic token type and
+modifiers with the TextMate scope. IntelliSense may refine the color after
+the document opens.

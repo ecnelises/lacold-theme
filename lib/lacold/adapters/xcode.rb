@@ -41,7 +41,9 @@ module Lacold
                   when /string|character/ then theme.syntax_color(:string, theme.fg)
                   when /constant/ then theme.syntax_color(:constant, theme.fg)
                   when /number/ then theme.syntax_color(:number, theme.accent_secondary)
-                  when /keyword|declaration/ then theme.syntax_color(:keyword, theme.primary)
+                  # Xcode groups function and variable declarations together.
+                  when /declaration\.other|identifier\.variable/ then theme.syntax.fetch(:variable)
+                  when /keyword/ then theme.syntax.fetch(:keyword)
                   when /url/ then theme.syntax_color(:link, theme.primary)
                   when /aside/ then theme.syntax_color(:type, theme.accent_secondary)
                   when /mark/ then theme.secondary

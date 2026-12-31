@@ -24,7 +24,7 @@ module Lacold
         {
           "attributes" => color(theme.syntax_color(:attribute, theme.accent_secondary)),
           "background" => color(theme.bg),
-          "characters" => color(theme.syntax_color(:constant, theme.fg)),
+          "characters" => color(theme.syntax.fetch(:string)),
           "commands" => color(theme.syntax_color(:function, theme.fg)),
           "comments" => color(theme.muted),
           "highlight" => color(theme.wash, system: false),

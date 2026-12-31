@@ -16,7 +16,10 @@ without Ruby, a plugin service or a particular font.
 
 ![Pure, Air, Paper, Sage and Rainbow. Light on the left, Dark on the right.](assets/screenshots/presets.png)
 
-The same C++ fragment in IBM Plex Mono, with italic parameters and comments.
+In Rainbow, `keepLowest` and `sort` are green. The methods `begin`, `end` and
+`resize` use the foreground. Each preview uses IBM Plex Mono with italic
+parameters and comments.
+[Rainbow Light and Dark](assets/screenshots/rainbow.png) ·
 [Paper Dark and Sage Dark](assets/screenshots/paper-sage-dark.png) ·
 [Pure in grayscale](assets/screenshots/pure.png) ·
 [Compare live](https://aozy.app/lacold/composer/?view=compare)
@@ -91,13 +94,37 @@ reads a file only when you select a named profile.
 - **Syntax** chooses pure, ink or rainbow. Pure uses weight and luminance.
   Ink emphasizes keywords, types and macros. Rainbow separates keywords,
   types, functions, parameters, strings, numbers and macros into seven hues.
-  Ordinary names, properties and namespaces keep the foreground color.
+  Ordinary names, properties, namespaces and method calls keep the foreground
+  color when the language distinguishes them.
 
 Only Air + None + Pure makes all Lacold roles grayscale, including ANSI,
 diffs and diagnostics. Other Pure syntax combinations keep the paper and UI
 colors. Host defaults, third-party decorations, explicit terminal RGB escapes
 and local overrides can add color. Parameter italics and bold definitions
 depend on the scopes a host exposes and on your font. Generic calls stay upright.
+
+### How editors color calls
+
+In `std::sort(scores.begin(), scores.end())`, Rainbow colors the free function
+`sort` green. The punctuation and parentheses already mark the member calls.
+Definitions and declarations keep their definition style, including methods.
+
+| Editor or format | What the theme can distinguish |
+| --- | --- |
+| VS Code | Semantic functions, methods and their declaration or definition modifiers. C++ TextMate also separates member calls. |
+| bat and Codex CLI | TextMate scopes supplied by the grammar. Some grammars group every call together. |
+| Neovim | Tree-sitter call and definition captures, plus LSP types and modifiers. Classic Vim has a shared Function group. |
+| Emacs | Separate method faces in lsp-mode and tree-sitter.el. Native Font Lock and Eglot may share a function face. |
+| IntelliJ Platform | Default function and method keys, plus Java method declaration and call attributes. |
+| Zed | Language query captures. Rust exposes method calls, while the C++ query can group them with free functions. |
+| Visual Studio | C++ function, function template and member function classifications, plus managed method names. |
+| Xcode, Kate, Gedit, CotEditor and OpenCode | A shared function or command style stays green in Rainbow. |
+| DrRacket | Scheme symbols share one foreground color. |
+
+A language that reports every method with one classification uses the
+foreground for both calls and definitions. Callable objects such as
+`std::ranges::sort` can arrive as variables. The theme respects that
+classification. Composer illustrates typical cases without a language server.
 
 ## Upgrading
 
@@ -214,13 +241,14 @@ bundle exec rake check
 bundle exec rake build
 bin/lacold build --all --output tmp/all
 bundle exec rake site
+node test/preview_test.mjs
 python3 scripts/check_site.py
 python3 -m http.server 8000 --bind 127.0.0.1 --directory _site
 ```
 
 Open [localhost](http://127.0.0.1:8000/). The static site uses Ruby-generated
 palette data and fetches only the selected target index and requested download.
-Aozy publishes it under `/lacold/composer/`. To refresh the three README
+Aozy publishes it under `/lacold/composer/`. To refresh the four README
 specimens, run `python3 scripts/screenshots.py` with Chrome, Playwright and
 IBM Plex Mono available while serving the site locally.
 

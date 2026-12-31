@@ -6,6 +6,13 @@ import json
 
 root = Path("_site")
 catalog = json.loads((root / "themes.json").read_text())
+by_name = {t["name"]: t for t in catalog["themes"]}
+assert len(by_name) == 108
+for theme in by_name.values():
+    syntax = theme["syntax"]
+    assert syntax["method"] == theme["neutrals"]["fg"]
+    if theme["syntax_profile"] == "rainbow":
+        assert syntax["definition"] == syntax["function"] == theme["spectrum"]["green"]
 keys = {t[key] for t in catalog["themes"] for key in ("id", "family_id")}
 assert len(keys) == 162
 paths = set()
@@ -40,5 +47,11 @@ for target in catalog["targets"]:
                     assert ref["path"].startswith("./themes/") and ref["path"].endswith("-color-theme.json")
                     content = json.loads(archive.read("extension/" + ref["path"][2:]))
                     assert content["name"] == ref["label"]
+                    syntax = by_name[ref["label"]]["syntax"]
+                    semantic = content["semanticTokenColors"]
+                    for token in ("function", "method", "method.declaration", "method.definition"):
+                        value = semantic[token]
+                        color = value["foreground"] if isinstance(value, dict) else value
+                        assert color == syntax["definition" if "." in token else token], (path, token)
 files = [p for p in root.rglob("*") if p.is_file()]
 print(f"{len(paths)} unique exports, {len(files)} files, {sum(p.stat().st_size for p in files)} bytes")

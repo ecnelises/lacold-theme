@@ -213,6 +213,7 @@ module Lacold
       end
       {
         keyword: keyword, type: type, builtin: type, function: function, definition: definition,
+        method: fg,
         parameter: parameter, string: string, regexp: string, constant: number, number: number,
         label: fg, symbol: fg, tag: keyword, attribute: macro, decorator: macro, macro: macro,
         preprocessor: macro, property: fg, escape: macro, variable: fg, namespace: fg,

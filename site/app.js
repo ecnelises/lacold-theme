@@ -189,7 +189,7 @@ function exportTheme(t, compare) {
   const link = $("download");
   const path = indexes.get(target.id)?.[pair ? t.family_id : t.id];
   if (path) {
-    link.href = path;
+    link.href = path + "?v=" + encodeURIComponent(data.version);
     link.download = path.split("/").pop();
     const ext = path.split(".").pop();
     link.textContent = "Download "+(ext === "zip" || ext === "vsix" ? ext.toUpperCase() : "."+ext);
@@ -203,7 +203,7 @@ function exportTheme(t, compare) {
   $("guide").href = data.repository+"/tree/master/targets/"+target.id;
   if (!indexes.has(target.id)) {
     indexes.set(target.id,null);
-    json(target.index).then(index => {
+    json(target.index + "?v=" + encodeURIComponent(data.version)).then(index => {
       indexes.set(target.id,index);
       if (state.target === target.id) exportTheme(resolve(state.b),state.view === "compare");
     }).catch(() => { indexes.delete(target.id); notify("Could not load download index. Try again."); });

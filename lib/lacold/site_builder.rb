@@ -20,9 +20,9 @@ module Lacold
       # Aozy serves JS and CSS with long cache lifetimes. Version both the
       # entry point and its module imports whenever a source file changes.
       assets = Dir.children(source).sort.to_h { |name| [name, File.binread(File.join(source, name))] }
-      digest = Digest::SHA256.hexdigest(assets.values.join)[0, 16]
+      digest = Digest::SHA256.hexdigest(VERSION + assets.values.join)[0, 16]
       assets.each do |name, bytes|
-        write(name, bytes.gsub(/(app\.js|styles\.css|preview\.js)(?=")/) { |file| "#{file}?v=#{digest}" })
+        write(name, bytes.gsub(/(app\.js|styles\.css|preview\.js|themes\.json)(?=")/) { |file| "#{file}?v=#{digest}" })
       end
       write("wordmark.png", File.binread(File.join(source, "../assets/lacold-wordmark-logo.png")))
       data = {

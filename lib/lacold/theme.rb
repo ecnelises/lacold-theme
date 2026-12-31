@@ -112,8 +112,18 @@ module Lacold
         ["Types and classes", %w[entity.name.type entity.name.class support.type support.class variable.language], syntax_color(:type, accent_secondary), nil],
         ["Namespaces", %w[entity.name.namespace], syntax.fetch(:namespace), nil],
         ["Macros", %w[entity.name.function.preprocessor entity.name.function.macro meta.preprocessor], syntax_color(:macro, accent_secondary), nil],
-        ["Functions and methods", %w[entity.name.function support.function], syntax_color(:function, fg), nil],
-        ["Definitions", ["meta.function.definition entity.name.function", "meta.function.declaration entity.name.function"], syntax.fetch(:definition), bold_structure? ? "bold" : nil],
+        ["Functions", %w[entity.name.function support.function meta.function-call.generic.python], syntax.fetch(:function), nil],
+        ["Method calls", [
+          "entity.name.function.member", "support.function.method",
+          "meta.method-call entity.name.function", "meta.member.access.python meta.function-call.generic.python"
+        ], syntax.fetch(:method), nil],
+        # A C++ meta.function.definition includes the entire body. Only style the name.
+        ["Definitions", [
+          "entity.name.function.definition", "entity.name.function.declaration",
+          "meta.definition.function entity.name.function", "meta.definition.method entity.name.function",
+          "meta.function.declaration entity.name.function", "meta.method.identifier.java entity.name.function",
+          "meta.function.definition.rust entity.name.function.rust", "meta.function.python entity.name.function.python"
+        ], syntax.fetch(:definition), bold_structure? ? "bold" : nil],
         ["Parameters", %w[variable.parameter], syntax.fetch(:parameter), "italic"],
         ["Variables", %w[variable], syntax_color(:variable, fg), nil],
         ["Properties and object keys", %w[variable.other.property meta.object-literal.key support.variable.property], syntax_color(:property, fg), nil],
